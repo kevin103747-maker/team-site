@@ -26,6 +26,7 @@ import {
   transferLeaderAction,
   withdrawRequestAction,
 } from "./actions";
+import { SampleSection } from "./sample-section";
 
 type Song = {
   id: string;
@@ -512,7 +513,15 @@ async function SongContent({ params }: { params: Promise<{ id: string }> }) {
           </InlineAction>
         </section>
       )}
-
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">
+            샘플 기록을 불러오는 중...
+          </p>
+        }
+      >
+        <SampleSection songId={song.id} userId={userId} />
+      </Suspense>
       {past.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">지난 참여 이력</h2>
