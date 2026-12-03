@@ -220,7 +220,7 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
     if (!song) continue;
     addTodo(song.id, {
       key: `invite-${m.id}`,
-      href: `/songs/${song.id}`,
+      href: `/songs/${song.id}?tab=members`,
       label: "초대",
       title: song.title,
       detail: "참여 초대가 왔습니다.",
@@ -235,7 +235,7 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
     if (!song) continue;
     addTodo(song.id, {
       key: `request-${m.id}`,
-      href: `/songs/${song.id}`,
+      href: `/songs/${song.id}?tab=members`,
       label: "참여 요청",
       title: song.title,
       detail: `${m.user_display_name} 님이 참여를 요청했습니다.`,
@@ -247,7 +247,7 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
     if (!song) continue;
     addTodo(song.id, {
       key: `agreement-${r.id}`,
-      href: `/songs/${song.id}`,
+      href: `/songs/${song.id}?tab=agreements`,
       label: "합의",
       title: `${song.title} · ${r.title}`,
       detail: "내 동의가 필요합니다.",
@@ -259,7 +259,7 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
     if (!song) continue;
     addTodo(song.id, {
       key: `sample-${r.id}`,
-      href: `/songs/${song.id}`,
+      href: `/songs/${song.id}?tab=samples`,
       label: "샘플",
       title: `${song.title} · ${r.title}`,
       detail: "사실 확인이 필요합니다.",

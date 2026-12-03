@@ -8,16 +8,19 @@ export function CheckGroup({
   checked?: string[];
 }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2">
+    <div className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <label key={o.id} className="flex items-center gap-1.5 text-sm">
+        <label key={o.id} className="cursor-pointer">
           <input
             type="checkbox"
             name={name}
             value={String(o.id)}
             defaultChecked={checked.includes(String(o.id))}
+            className="peer sr-only"
           />
-          {o.label}
+          <span className="inline-block rounded-full border border-border px-3 py-1 text-sm text-muted-foreground transition hover:opacity-80 peer-checked:border-accent peer-checked:bg-accent peer-checked:font-medium peer-checked:text-accent-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+            {o.label}
+          </span>
         </label>
       ))}
     </div>
