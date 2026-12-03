@@ -5,6 +5,7 @@ import {
   reviseAgreementAction,
   confirmAgreementAction,
 } from "./agreement-actions";
+import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
 
 const categories: { value: string; label: string }[] = [
   { value: "share", label: "지분·저작권 배분" },
@@ -174,6 +175,13 @@ export async function AgreementSection({
     byGroup.set(a.group_id, list);
   }
   const groups = [...byGroup.entries()].sort((x, y) => x[0] - y[0]);
+  const hidden = await loadHidden(songId);
+  const hiddenOf = (gid: number) =>
+    hidden.find((h) => h.rec_type === "agreement" && h.rec_group === gid);
+  const shownGroupIds = new Set(groups.map(([gid]) => gid));
+  const placeholders = hidden.filter(
+    (h) => h.rec_type === "agreement" && !shownGroupIds.has(h.rec_group)
+  );
 
   return (
     <section className="flex flex-col gap-3">
@@ -191,10 +199,20 @@ export async function AgreementSection({
         </p>
       )}
 
-      {!agreeRes.error && groups.length === 0 && (
+      {!agreeRes.error && groups.length === 0 && placeholders.length === 0 && (
         <p className="text-sm text-muted-foreground">등록된 합의 없음</p>
       )}
 
+      {placeholders.map((h) => (
+        <HiddenNotice
+          key={h.rec_group}
+          rec={h}
+          userId={userId}
+          isOwner={isOwner}
+          songId={songId}
+          withContent={false}
+        />
+      ))}
       <ul className="flex flex-col gap-3">
         {groups.map(([gid, versions]) => {
           const latest = versions[0];
@@ -212,6 +230,15 @@ export async function AgreementSection({
               key={gid}
               className="flex flex-col gap-3 rounded-md border border-border p-3"
             >
+              {hiddenOf(gid) && (
+                <HiddenNotice
+                  rec={hiddenOf(gid)!}
+                  userId={userId}
+                  isOwner={isOwner}
+                  songId={songId}
+                  withContent
+                />
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded border border-border px-2 py-0.5 text-xs">
                   {categoryLabel.get(latest.category) ?? latest.category}
@@ -298,6 +325,9 @@ export async function AgreementSection({
                 </details>
               )}
 
+              {!hiddenOf(gid) && (
+                <HideButton type="agreement" group={gid} songId={songId} />
+              )}
               {older.length > 0 && (
                 <details>
                   <summary className="cursor-pointer text-sm text-muted-foreground">
