@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
 import { buildLabelMap, getOptionGroups } from "@/lib/songs";
 import { getInactiveIds } from "@/lib/inactive";
+import { fetchAll } from "@/lib/fetch-all";
 import { deadlineLabel, leadState } from "@/lib/leads";
 import {
   SongBrowser,
@@ -28,7 +29,6 @@ type MemberRow = {
   status: string;
   user_display_name: string;
 };
-type Prof = { id: string; status: string };
 type LeadMini = {
   id: number;
   deadline_at: string | null;
@@ -48,6 +48,8 @@ type SearchParams = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
+// 곡 목록에는 진행 중인 참여 상태만 필요합니다 (나간 사람·거절 기록은 읽지 않음)
+const OPEN_STATUSES = ["active", "invited", "requested"];
 
 function timeAgo(iso: string, nowMs: number): string {
   const diff = Math.max(0, nowMs - new Date(iso).getTime());
@@ -85,27 +87,43 @@ async function SongList({
   const sp = await searchParams;
   const supabase = await createClient();
 
-  const [groups, songsRes, genresRes, seekingRes, membersRes, profilesRes] =
-    await Promise.all([
-      getOptionGroups(),
+  const [groups, songs, genreLinks, seekingLinks, members] = await Promise.all([
+    getOptionGroups(),
+    fetchAll<SongRow>((from, to) =>
       supabase
         .from("songs")
         .select("id, title, status_id, leader_id, lead_id, created_at")
-        .order("created_at", { ascending: false }),
-      supabase.from("song_genres").select("song_id, option_id"),
-      supabase.from("song_seeking_roles").select("song_id, option_id"),
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
+    fetchAll<Link2>((from, to) =>
+      supabase
+        .from("song_genres")
+        .select("song_id, option_id")
+        .order("song_id")
+        .order("option_id")
+        .range(from, to)
+    ),
+    fetchAll<Link2>((from, to) =>
+      supabase
+        .from("song_seeking_roles")
+        .select("song_id, option_id")
+        .order("song_id")
+        .order("option_id")
+        .range(from, to)
+    ),
+    fetchAll<MemberRow>((from, to) =>
       supabase
         .from("song_members")
-        .select("song_id, user_id, status, user_display_name"),
-      supabase.from("profiles").select("id, status"),
-    ]);
+        .select("id, song_id, user_id, status, user_display_name")
+        .in("status", OPEN_STATUSES)
+        .order("id")
+        .range(from, to)
+    ),
+  ]);
 
   const labelOf = buildLabelMap(groups);
-  const songs = (songsRes.data ?? []) as SongRow[];
-  const genreLinks = (genresRes.data ?? []) as Link2[];
-  const seekingLinks = (seekingRes.data ?? []) as Link2[];
-  const members = (membersRes.data ?? []) as MemberRow[];
-  const profiles = (profilesRes.data ?? []) as Prof[];
 
   const leadIds = [
     ...new Set(
@@ -119,24 +137,23 @@ async function SongList({
   const nowMs = Date.now();
 
   const cards: SongCard[] = songs.map((s) => {
+    // 활동 중인 참여자 (비활성 계정은 inactiveIds로 이미 제외)
     const active = members.filter(
       (m) =>
         m.song_id === s.id &&
         m.status === "active" &&
         !inactiveIds.has(m.user_id)
     );
-    const leaderProfile = profiles.find((p) => p.id === s.leader_id);
-    const vacant =
-      leaderProfile?.status !== "active" ||
-      !active.some((m) => m.user_id === s.leader_id);
-    const leaderName =
-      active.find((m) => m.user_id === s.leader_id)?.user_display_name ?? null;
+    // 리더가 활동 중인 참여자 목록에 없으면 공석
+    const leaderRow = active.find((m) => m.user_id === s.leader_id);
+    const vacant = !leaderRow;
+    const leaderName = leaderRow?.user_display_name ?? null;
 
     const myRow = members.find(
       (m) =>
         m.song_id === s.id &&
         m.user_id === userId &&
-        ["active", "invited", "requested"].includes(m.status)
+        OPEN_STATUSES.includes(m.status)
     );
 
     const genreIds = genreLinks
