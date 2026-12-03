@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import {
   requireAccess,
@@ -9,7 +8,6 @@ import {
   type Status,
 } from "@/lib/auth/session";
 import { ActionForm } from "@/components/action-form";
-import { ThemeToggle } from "@/components/theme-toggle";
 import {
   approveMemberAction,
   rejectMemberAction,
@@ -26,10 +24,18 @@ type Member = {
   created_at: string;
 };
 
+const card = "flex flex-col gap-4 rounded-xl border border-border bg-card p-5";
 const primaryBtn =
   "rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground disabled:opacity-50";
 const subtleBtn =
   "rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50";
+
+const rank: Record<Role, number> = {
+  owner: 3,
+  manager: 2,
+  member: 1,
+  pending: 0,
+};
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
@@ -45,31 +51,42 @@ function MemberRow({
   consentOk: boolean;
 }) {
   const isPending = m.role === "pending";
+  const canManage = viewerIsOwner && !isPending && m.role !== "owner";
+  const initial = Array.from(m.display_name)[0] ?? "?";
 
   return (
-    <li className="flex flex-col gap-3 rounded-md border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="font-medium">
-          {m.display_name}
-          <span className="ml-2 text-xs text-muted-foreground">
-            {roleLabel[m.role]}
-            {m.status !== "active" ? ` · ${statusLabel[m.status]}` : ""}
+    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+            {initial}
           </span>
-        </p>
-        <p className="break-all text-xs text-muted-foreground">
-          Discord ID: {m.discord_id ?? "확인 안 됨"} · 가입{" "}
-          {formatDate(m.created_at)}
-        </p>
-        {isPending && (
-          <p className="text-xs text-muted-foreground">
-            {consentOk ? "동의 완료" : "동의 미완료 (승인 불가)"}
-          </p>
-        )}
-      </div>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2 font-medium">
+              {m.display_name}
+              <span className="rounded border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                {roleLabel[m.role]}
+              </span>
+              {m.status !== "active" && (
+                <span className="rounded border border-dashed border-foreground/50 px-2 py-0.5 text-xs font-normal">
+                  {statusLabel[m.status]}
+                </span>
+              )}
+            </p>
+            <p className="break-all text-xs text-muted-foreground">
+              Discord ID {m.discord_id ?? "확인 안 됨"} · 가입{" "}
+              {formatDate(m.created_at)}
+            </p>
+            {isPending && (
+              <p className="text-xs text-muted-foreground">
+                {consentOk ? "동의 완료" : "동의 미완료 (승인 불가)"}
+              </p>
+            )}
+          </div>
+        </div>
 
-      <div className="flex flex-wrap items-start gap-2">
         {isPending && (
-          <>
+          <div className="flex flex-wrap items-start gap-2">
             <ActionForm action={approveMemberAction}>
               <input type="hidden" name="target" value={m.id} />
               <button type="submit" className={primaryBtn}>
@@ -84,16 +101,25 @@ function MemberRow({
                 </button>
               </ActionForm>
             )}
-          </>
+          </div>
         )}
+      </div>
 
-        {viewerIsOwner && !isPending && m.role !== "owner" && (
-          <>
-            <ActionForm action={setRoleAction} className="flex items-center gap-2">
+      {canManage && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+            관리
+          </summary>
+          <div className="mt-3 flex flex-col gap-3 rounded-lg border border-border p-3">
+            <ActionForm
+              action={setRoleAction}
+              className="flex flex-wrap items-center gap-2"
+            >
               <input type="hidden" name="target" value={m.id} />
               <select
                 name="role"
                 defaultValue={m.role}
+                aria-label="권한"
                 className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
               >
                 <option value="member">멤버</option>
@@ -103,20 +129,30 @@ function MemberRow({
                 권한 변경
               </button>
             </ActionForm>
-            <ActionForm action={setStatusAction}>
-              <input type="hidden" name="target" value={m.id} />
-              <input
-                type="hidden"
-                name="status"
-                value={m.status === "active" ? "inactive" : "active"}
-              />
-              <button type="submit" className={subtleBtn}>
-                {m.status === "active" ? "비활성화" : "활성화"}
-              </button>
-            </ActionForm>
-          </>
-        )}
-      </div>
+
+            <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+              <ActionForm action={setStatusAction}>
+                <input type="hidden" name="target" value={m.id} />
+                <input
+                  type="hidden"
+                  name="status"
+                  value={m.status === "active" ? "inactive" : "active"}
+                />
+                <button type="submit" className={subtleBtn}>
+                  {m.status === "active" ? "비활성화" : "다시 활성화"}
+                </button>
+              </ActionForm>
+              {m.status === "active" && (
+                <p className="text-xs text-muted-foreground">
+                  비활성화하면 사이트를 이용할 수 없고(대기 화면으로 이동), 리더인
+                  곡은 &quot;리더 공석&quot;으로 표시됩니다. 기록은 그대로 남고
+                  언제든 다시 활성화할 수 있습니다.
+                </p>
+              )}
+            </div>
+          </div>
+        </details>
+      )}
     </li>
   );
 }
@@ -132,8 +168,10 @@ async function MembersPanel() {
     .order("created_at", { ascending: true });
   const members = (data ?? []) as Member[];
 
-  // 승인 대기자의 동의 완료 여부 계산
-  const pendingIds = members.filter((m) => m.role === "pending").map((m) => m.id);
+  // 승인 대기자(거절된 계정 포함)의 동의 완료 여부 계산
+  const pendingIds = members
+    .filter((m) => m.role === "pending")
+    .map((m) => m.id);
   const consentedIds = new Set<string>();
 
   if (pendingIds.length > 0) {
@@ -164,17 +202,36 @@ async function MembersPanel() {
     }
   }
 
-  const waiting = members.filter((m) => m.role === "pending");
-  const regular = members.filter((m) => m.role !== "pending");
+  const waiting = members.filter(
+    (m) => m.role === "pending" && m.status !== "rejected"
+  );
+  const rejected = members.filter(
+    (m) => m.role === "pending" && m.status === "rejected"
+  );
+  const activeMembers = members
+    .filter((m) => m.role !== "pending" && m.status === "active")
+    .sort((a, b) => rank[b.role] - rank[a.role]);
+  const inactive = members.filter(
+    (m) => m.role !== "pending" && m.status !== "active"
+  );
 
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">승인 대기 ({waiting.length})</h2>
+      <section className={card}>
+        <div className="flex items-center gap-2">
+          <h2 className="font-semibold">승인 대기</h2>
+          {waiting.length > 0 && (
+            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+              {waiting.length}
+            </span>
+          )}
+        </div>
         {waiting.length === 0 ? (
-          <p className="text-sm text-muted-foreground">대기 중인 신청이 없습니다.</p>
+          <p className="text-sm text-muted-foreground">
+            대기 중인 신청이 없습니다.
+          </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border">
             {waiting.map((m) => (
               <MemberRow
                 key={m.id}
@@ -187,10 +244,10 @@ async function MembersPanel() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">멤버 ({regular.length})</h2>
-        <ul className="flex flex-col gap-2">
-          {regular.map((m) => (
+      <section className={card}>
+        <h2 className="font-semibold">멤버 ({activeMembers.length}명)</h2>
+        <ul className="flex flex-col divide-y divide-border">
+          {activeMembers.map((m) => (
             <MemberRow
               key={m.id}
               m={m}
@@ -205,27 +262,50 @@ async function MembersPanel() {
           </p>
         )}
       </section>
+
+      {(inactive.length > 0 || rejected.length > 0) && (
+        <details className={card}>
+          <summary className="cursor-pointer font-semibold">
+            비활성·거절된 계정 ({inactive.length + rejected.length})
+          </summary>
+          <ul className="flex flex-col divide-y divide-border">
+            {inactive.map((m) => (
+              <MemberRow
+                key={m.id}
+                m={m}
+                viewerIsOwner={viewerIsOwner}
+                consentOk
+              />
+            ))}
+            {rejected.map((m) => (
+              <MemberRow
+                key={m.id}
+                m={m}
+                viewerIsOwner={viewerIsOwner}
+                consentOk={consentedIds.has(m.id)}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
     </>
   );
 }
 
 export default function MembersPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-8 px-6 py-10">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">멤버 관리</h1>
-        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
-          ← 홈으로
-        </Link>
-      </div>
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
+      <h1 className="text-2xl font-bold tracking-tight">멤버 관리</h1>
       <Suspense
-        fallback={<p className="text-muted-foreground">불러오는 중...</p>}
+        fallback={
+          <div className="flex flex-col gap-4">
+            <div className="h-32 animate-pulse rounded-xl bg-muted" />
+            <div className="h-48 animate-pulse rounded-xl bg-muted" />
+          </div>
+        }
       >
         <MembersPanel />
       </Suspense>
-      <div>
-        <ThemeToggle />
-      </div>
     </main>
   );
 }
