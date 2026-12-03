@@ -63,6 +63,7 @@ export async function AppHeader() {
       ? [
           { href: "/admin/settings", label: "목록·설정 관리" },
           { href: "/admin/policy", label: "운영방침 게시" },
+          { href: "/admin/export", label: "데이터 내보내기" },
         ]
       : []),
   ];
