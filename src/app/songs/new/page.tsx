@@ -1,15 +1,64 @@
 import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
-import { activeOrKept, getOptionGroups } from "@/lib/songs";
+import { activeOrKept, buildLabelMap, getOptionGroups } from "@/lib/songs";
+import { deadlineLabel, leadState, type LeadRow } from "@/lib/leads";
+import type { LeadChoice } from "@/components/lead-picker";
 import { SongForm } from "@/components/song-form";
 import { createSongAction } from "./actions";
 
-async function NewSongContent() {
+type LeadForPick = Pick<
+  LeadRow,
+  "id" | "title" | "deadline_at" | "closed_at" | "tracks"
+>;
+
+async function NewSongContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ lead?: string; track?: string }>;
+}) {
+  const sp = await searchParams;
   await requireAccess("member");
-  const groups = await getOptionGroups();
+  const supabase = await createClient();
+
+  const [groups, leadsRes] = await Promise.all([
+    getOptionGroups(),
+    supabase
+      .from("leads")
+      .select("id, title, deadline_at, closed_at, tracks")
+      .is("closed_at", null)
+      .order("deadline_at", { ascending: true, nullsFirst: false })
+      .limit(100),
+  ]);
 
   const statuses = activeOrKept(groups.song_status);
   const roles = activeOrKept(groups.song_role);
+  const labels = buildLabelMap(groups);
+  const now = Date.now();
+
+  const choices: LeadChoice[] = ((leadsRes.data ?? []) as LeadForPick[])
+    .filter((l) => leadState(l, now) === "open")
+    .map((l) => ({
+      id: l.id,
+      title: l.title,
+      deadline: deadlineLabel(l, now),
+      tracks: (l.tracks ?? []).map((t) => ({
+        no: t.no,
+        title: t.title,
+        concept: t.concept,
+        genres: (t.genre_ids ?? [])
+          .map((g) => labels.get(g))
+          .filter((x): x is string => !!x),
+        refs: (t.refs ?? []).map((r) => r.title),
+      })),
+    }));
+
+  const picked = choices.find((c) => String(c.id) === sp.lead);
+  const initialLead = picked ? String(picked.id) : "";
+  const initialTrack =
+    picked && picked.tracks.some((t) => String(t.no) === sp.track)
+      ? String(sp.track)
+      : "";
 
   return (
     <SongForm
@@ -18,6 +67,9 @@ async function NewSongContent() {
       genres={activeOrKept(groups.song_genre)}
       seekingRoles={roles}
       myRoles={roles}
+      leads={choices}
+      initialLead={initialLead}
+      initialTrack={initialTrack}
       initial={{
         title: "",
         statusId: String(statuses[0]?.id ?? ""),
@@ -33,7 +85,11 @@ async function NewSongContent() {
   );
 }
 
-export default function NewSongPage() {
+export default function NewSongPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lead?: string; track?: string }>;
+}) {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
       <div className="flex flex-col gap-2">
@@ -46,7 +102,7 @@ export default function NewSongPage() {
       <Suspense
         fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}
       >
-        <NewSongContent />
+        <NewSongContent searchParams={searchParams} />
       </Suspense>
     </main>
   );

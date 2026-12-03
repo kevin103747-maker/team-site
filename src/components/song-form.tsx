@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CheckGroup } from "@/components/check-group";
+import { LeadPicker, type LeadChoice } from "@/components/lead-picker";
 import type { SongFormState } from "@/lib/song-form";
 
 type Opt = { id: number; label: string };
@@ -35,6 +36,9 @@ export function SongForm({
   initial,
   submitLabel,
   cancelHref,
+  leads,
+  initialLead,
+  initialTrack,
 }: {
   action: (prev: SongFormState, formData: FormData) => Promise<SongFormState>;
   statuses: Opt[];
@@ -44,6 +48,9 @@ export function SongForm({
   initial: SongFormInitial;
   submitLabel: string;
   cancelHref: string;
+  leads?: LeadChoice[];
+  initialLead?: string;
+  initialTrack?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     action,
@@ -74,6 +81,13 @@ export function SongForm({
         곡 목록과 기본정보는 활동 중인 멤버 전체가 볼 수 있습니다. 리드 제공처의
         아티스트명, 회사명 등 비밀 정보는 이곳에 적지 마세요.
       </p>
+      {leads && (
+        <LeadPicker
+          leads={leads}
+          defaultLead={one("lead_id", initialLead ?? "")}
+          defaultTrack={one("lead_track", initialTrack ?? "")}
+        />
+      )}
 
       <section className={cardCls}>
         <h2 className="font-semibold">기본 정보</h2>

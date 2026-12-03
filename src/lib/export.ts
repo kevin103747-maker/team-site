@@ -37,6 +37,8 @@ export const exportTables: ExportTable[] = [
     label: "합의 동의",
     order: ["agreement_id", "user_id"],
   },
+  { key: "leads", label: "리드", order: ["id"] },
+  { key: "lead_views", label: "리드 열람 기록", order: ["lead_id", "user_id"] },
   {
     key: "record_hide_events",
     label: "숨김·해제 이력",

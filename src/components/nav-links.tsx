@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/", label: "홈" },
   { href: "/songs", label: "곡 목록" },
+  { href: "/leads", label: "리드" },
 ];
 
 export function NavLinks() {

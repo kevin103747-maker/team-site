@@ -15,7 +15,8 @@ export async function createSongAction(
   formData: FormData
 ): Promise<SongFormState> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_song", {
+
+  const common = {
     p_title: String(formData.get("title") ?? ""),
     p_status_id: Number(formData.get("status")) || null,
     p_description: String(formData.get("description") ?? ""),
@@ -24,7 +25,19 @@ export async function createSongAction(
     p_seeking_ids: numberList(formData, "seeking"),
     p_references: parseReferences(formData),
     p_role_ids: numberList(formData, "roles"),
-  });
+  };
+
+  // 리드를 골랐으면 리드와 함께 만드는 함수를, 아니면 기존 함수를 그대로 씁니다
+  const leadId = Number(formData.get("lead_id")) || null;
+  const trackNo = Number(formData.get("lead_track")) || null;
+
+  const { data, error } = leadId
+    ? await supabase.rpc("create_song_with_lead", {
+        p_lead: leadId,
+        p_track_no: trackNo,
+        ...common,
+      })
+    : await supabase.rpc("create_song", common);
 
   if (error) {
     return {
