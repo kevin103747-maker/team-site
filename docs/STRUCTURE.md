@@ -62,7 +62,7 @@
 | `0002_config.sql` | config_options(선택 목록 6종), 어드민 전용 설정 함수, 운영방침 게시 함수 |
 | `0003_songs.sql` | songs, 장르·구하는 역할·레퍼런스, song_members(초대·요청·리더), 곡 관련 함수 전부 |
 | `0004_samples.sql` | song_samples, 확인 테이블, add/revise/confirm_sample |
-| `0005_agreements.sql` | **저장소에 파일 없음.** song_agreements, song_agreement_confirms, add/revise/confirm_agreement가 DB에는 있음. 실행했던 SQL을 찾아 이 이름으로 저장할 것 |
+| `0005_agreements.sql` | song_agreements, song_agreement_confirms, add/revise/confirm_agreement. 실제 DB 정의를 조회해 복원한 기록용 파일 (운영 DB에서 실행 금지) |
 | `0006_hide.sql` | record_hide_events, 숨김 중 새 버전·확인 차단 트리거, 열람 규칙 교체, list_hidden_records |
 | `0007_export.sql` | export_hide_events, log_export (내보내기 기록과 해시) |
 | `0008_consent_guard.sql` | auth_role()에 "현재 운영방침 동의" 조건 추가 |
@@ -97,7 +97,7 @@ OT 이후 안정기에 `songs/[id]/page.tsx`를 탭별 파일로 나누는 것�
 
 ## 8. 알려진 빈칸·남은 일
 
-- [ ] `supabase/migrations/0005_agreements.sql` 저장소에 추가
+- [x] `supabase/migrations/0005_agreements.sql` 저장소에 추가 (DB 정의로 복원, 리허설에서 검증 예정)
 - [ ] 운영방침 문서 2개를 `docs/`에 보관
 - [ ] 기본 SVG 5개(`public/file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`) 사용 여부 확인 후 정리
 - [ ] 이름이 바뀐 계정(Discord 닉네임 변경) 처리 정책
