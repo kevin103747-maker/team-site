@@ -5,40 +5,65 @@
 
 /* 라이트 모드 색상 (흑백) */
 :root {
-  --background: #ffffff;
+  --background: #fafafa;
   --foreground: #111111;
-  --muted: #f4f4f4;
+  --card: #ffffff;
+  --muted: #f0f0f0;
   --muted-foreground: #6b6b6b;
-  --border: #e2e2e2;
+  --border: #e4e4e4;
   --accent: #111111;
   --accent-foreground: #ffffff;
+  --ring: #111111;
 }
 
 /* 다크 모드 색상 (흑백) */
 .dark {
   --background: #0a0a0a;
   --foreground: #f5f5f5;
-  --muted: #171717;
+  --card: #121212;
+  --muted: #1a1a1a;
   --muted-foreground: #a3a3a3;
   --border: #2a2a2a;
   --accent: #f5f5f5;
   --accent-foreground: #0a0a0a;
+  --ring: #f5f5f5;
 }
 
 /* Tailwind에서 bg-background, text-foreground 같은 이름으로 쓰게 연결 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-family: "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
+    system-ui, sans-serif;
+  /* 한글이 단어 중간에서 끊기지 않게 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* 버튼은 눌러도 되는 곳임을 커서로 알려주기 */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* 키보드로 이동할 때 현재 위치가 보이게 */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
