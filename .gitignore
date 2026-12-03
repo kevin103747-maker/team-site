@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 team-site-backup-*
+
+# 내보내기 백업 파일은 올리지 않음
+team-site-backup-*
