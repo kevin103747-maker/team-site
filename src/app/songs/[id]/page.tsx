@@ -29,6 +29,7 @@ import {
 import { SampleSection } from "./sample-section";
 import { AgreementSection } from "./agreement-section";
 import { LeadSection } from "./lead-section";
+import { PitchSection } from "./pitch-section";
 
 type Song = {
   id: string;
@@ -58,6 +59,7 @@ const tabs = [
   { key: "members", label: "참여" },
   { key: "samples", label: "샘플" },
   { key: "agreements", label: "합의" },
+  { key: "pitches", label: "피칭" },
 ] as const;
 type TabKey = (typeof tabs)[number]["key"];
 
@@ -795,6 +797,14 @@ async function SongContent({
           fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}
         >
           <AgreementSection songId={song.id} userId={userId} />
+        </Suspense>
+      )}
+      {/* ---------- 피칭 ---------- */}
+      {tab === "pitches" && (
+        <Suspense
+          fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}
+        >
+          <PitchSection songId={song.id} userId={userId} />
         </Suspense>
       )}
     </>
