@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 export type Role = "owner" | "manager" | "member" | "pending";
@@ -38,7 +39,7 @@ export type SessionInfo = {
   consented: boolean;
 };
 
-export async function getSessionInfo(): Promise<SessionInfo | null> {
+async function loadSessionInfo(): Promise<SessionInfo | null> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims as unknown as { sub?: string } | undefined;
@@ -77,3 +78,6 @@ export async function requireAccess(minRole: Role = "member") {
 
   return { userId: info.userId, profile };
 }
+
+// 같은 요청 안에서는 한 번만 조회합니다 (상단바와 본문이 각각 부르던 것을 합침)
+export const getSessionInfo = cache(loadSessionInfo);
