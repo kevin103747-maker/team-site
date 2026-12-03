@@ -28,6 +28,7 @@ import {
 } from "./actions";
 import { SampleSection } from "./sample-section";
 import { AgreementSection } from "./agreement-section";
+import { LeadSection } from "./lead-section";
 
 type Song = {
   id: string;
@@ -394,6 +395,12 @@ async function SongContent({
       {/* ---------- 개요 ---------- */}
       {tab === "overview" && (
         <>
+          <Suspense
+            fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}
+          >
+            <LeadSection songId={song.id} canManage={canManage} />
+          </Suspense>
+
           <section className={card}>
             <h2 className="font-semibold">소개</h2>
             {song.description ? (

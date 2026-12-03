@@ -22,9 +22,12 @@ export type SongCard = {
   isNew: boolean;
   mine: "active" | "invited" | "requested" | null;
   isLeader: boolean;
+  leadLabel: string | null;
+  leadOpen: boolean;
+  leadDeadlineMs: number | null;
 };
 
-export type SortKey = "new" | "old" | "title";
+export type SortKey = "new" | "old" | "title" | "deadline";
 
 export type InitialFilters = {
   q: string;
@@ -34,6 +37,7 @@ export type InitialFilters = {
   mine: boolean;
   seeking: boolean;
   vacant: boolean;
+  lead: boolean;
   sort: SortKey;
 };
 
@@ -104,6 +108,7 @@ export function SongBrowser({
   const [mine, setMine] = useState(initial.mine);
   const [seeking, setSeeking] = useState(initial.seeking);
   const [vacant, setVacant] = useState(initial.vacant);
+  const [lead, setLead] = useState(initial.lead);
   const [sort, setSort] = useState<SortKey>(initial.sort);
 
   // 필터 상태를 주소창에 반영 (새로고침·링크 공유용). 서버를 다시 부르지는 않습니다.
@@ -116,6 +121,7 @@ export function SongBrowser({
     if (mine) params.set("mine", "1");
     if (seeking) params.set("seeking", "1");
     if (vacant) params.set("vacant", "1");
+    if (lead) params.set("lead", "1");
     if (sort !== "new") params.set("sort", sort);
     const qs = params.toString();
     window.history.replaceState(
@@ -123,7 +129,7 @@ export function SongBrowser({
       "",
       qs ? `?${qs}` : window.location.pathname
     );
-  }, [q, status, genre, role, mine, seeking, vacant, sort]);
+  }, [q, status, genre, role, mine, seeking, vacant, lead, sort]);
 
   const keyword = q.trim().toLowerCase();
 
@@ -135,6 +141,7 @@ export function SongBrowser({
       if (mine && s.mine !== "active") return false;
       if (seeking && s.seekingIds.length === 0) return false;
       if (vacant && !s.vacant) return false;
+      if (lead && !s.leadOpen) return false;
       if (keyword) {
         const hay = [
           s.title,
@@ -152,12 +159,26 @@ export function SongBrowser({
     return [...list].sort((a, b) => {
       if (sort === "old") return a.createdMs - b.createdMs;
       if (sort === "title") return a.title.localeCompare(b.title, "ko");
+      if (sort === "deadline") {
+        // 진행 중인 리드의 마감이 가까운 곡이 먼저, 나머지는 최신순
+        const da = a.leadDeadlineMs ?? Infinity;
+        const db = b.leadDeadlineMs ?? Infinity;
+        if (da !== db) return da - db;
+        return b.createdMs - a.createdMs;
+      }
       return b.createdMs - a.createdMs;
     });
-  }, [songs, status, genre, role, mine, seeking, vacant, keyword, sort]);
+  }, [songs, status, genre, role, mine, seeking, vacant, lead, keyword, sort]);
 
   const hasFilter =
-    !!keyword || !!status || !!genre || !!role || mine || seeking || vacant;
+    !!keyword ||
+    !!status ||
+    !!genre ||
+    !!role ||
+    mine ||
+    seeking ||
+    vacant ||
+    lead;
 
   function resetAll() {
     setQ("");
@@ -167,6 +188,7 @@ export function SongBrowser({
     setMine(false);
     setSeeking(false);
     setVacant(false);
+    setLead(false);
   }
 
   if (songs.length === 0) {
@@ -206,6 +228,9 @@ export function SongBrowser({
           </Chip>
           <Chip active={vacant} onClick={() => setVacant((v) => !v)}>
             리더 공석
+          </Chip>
+          <Chip active={lead} onClick={() => setLead((v) => !v)}>
+            리드 진행 중
           </Chip>
         </div>
 
@@ -274,6 +299,7 @@ export function SongBrowser({
             <option value="new">최신순</option>
             <option value="old">오래된순</option>
             <option value="title">제목순</option>
+            <option value="deadline">마감 임박순</option>
           </select>
         </div>
       </div>
@@ -302,6 +328,17 @@ export function SongBrowser({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{s.title}</span>
                   <span className={smallChip}>{s.statusLabel}</span>
+                  {s.leadLabel && (
+                    <span
+                      className={
+                        s.leadOpen
+                          ? "rounded border border-foreground/50 px-2 py-0.5 text-xs font-medium"
+                          : smallChip
+                      }
+                    >
+                      리드 · {s.leadLabel}
+                    </span>
+                  )}
                   {s.isNew && (
                     <span className="rounded border border-border px-2 py-0.5 text-xs">
                       신규

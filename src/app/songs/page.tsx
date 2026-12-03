@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
 import { buildLabelMap, getOptionGroups } from "@/lib/songs";
 import { getInactiveIds } from "@/lib/inactive";
+import { deadlineLabel, leadState } from "@/lib/leads";
 import {
   SongBrowser,
   type FilterOption,
@@ -17,6 +18,7 @@ type SongRow = {
   title: string;
   status_id: number;
   leader_id: string;
+  lead_id: number | null;
   created_at: string;
 };
 type Link2 = { song_id: string; option_id: number };
@@ -27,6 +29,11 @@ type MemberRow = {
   user_display_name: string;
 };
 type Prof = { id: string; status: string };
+type LeadMini = {
+  id: number;
+  deadline_at: string | null;
+  closed_at: string | null;
+};
 
 type SearchParams = {
   q?: string;
@@ -36,6 +43,7 @@ type SearchParams = {
   mine?: string;
   seeking?: string;
   vacant?: string;
+  lead?: string;
   sort?: string;
 };
 
@@ -53,6 +61,21 @@ function timeAgo(iso: string, nowMs: number): string {
   return new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 }
 
+// 곡에 붙은 리드의 마감 정보만 읽습니다 (본문은 읽지 않음)
+async function loadLeadMap(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  leadIds: number[]
+): Promise<Map<number, LeadMini>> {
+  const map = new Map<number, LeadMini>();
+  if (leadIds.length === 0) return map;
+  const { data } = await supabase
+    .from("leads")
+    .select("id, deadline_at, closed_at")
+    .in("id", leadIds);
+  for (const l of (data ?? []) as LeadMini[]) map.set(l.id, l);
+  return map;
+}
+
 async function SongList({
   searchParams,
 }: {
@@ -67,7 +90,7 @@ async function SongList({
       getOptionGroups(),
       supabase
         .from("songs")
-        .select("id, title, status_id, leader_id, created_at")
+        .select("id, title, status_id, leader_id, lead_id, created_at")
         .order("created_at", { ascending: false }),
       supabase.from("song_genres").select("song_id, option_id"),
       supabase.from("song_seeking_roles").select("song_id, option_id"),
@@ -84,7 +107,15 @@ async function SongList({
   const members = (membersRes.data ?? []) as MemberRow[];
   const profiles = (profilesRes.data ?? []) as Prof[];
 
-  const inactiveIds = await getInactiveIds();
+  const leadIds = [
+    ...new Set(
+      songs.filter((s) => s.lead_id !== null).map((s) => s.lead_id as number)
+    ),
+  ];
+  const [inactiveIds, leadMap] = await Promise.all([
+    getInactiveIds(),
+    loadLeadMap(supabase, leadIds),
+  ]);
   const nowMs = Date.now();
 
   const cards: SongCard[] = songs.map((s) => {
@@ -115,6 +146,10 @@ async function SongList({
       .filter((l) => l.song_id === s.id)
       .map((l) => l.option_id);
 
+    // 리드 배지: 제목은 넣지 않고 마감 상태만 보여줍니다
+    const lead = s.lead_id !== null ? leadMap.get(s.lead_id) : undefined;
+    const isOpenLead = lead ? leadState(lead, nowMs) === "open" : false;
+
     return {
       id: s.id,
       title: s.title,
@@ -132,6 +167,17 @@ async function SongList({
       isNew: nowMs - new Date(s.created_at).getTime() < 7 * DAY,
       mine: (myRow?.status as SongCard["mine"]) ?? null,
       isLeader: !vacant && s.leader_id === userId,
+      leadLabel:
+        s.lead_id === null
+          ? null
+          : lead
+            ? deadlineLabel(lead, nowMs)
+            : "연결됨",
+      leadOpen: isOpenLead,
+      leadDeadlineMs:
+        lead && isOpenLead && lead.deadline_at
+          ? Date.parse(lead.deadline_at)
+          : null,
     };
   });
 
@@ -148,7 +194,9 @@ async function SongList({
       .map((o) => ({ id: o.id, label: o.label }));
 
   const sortKey: SortKey =
-    sp.sort === "old" || sp.sort === "title" ? sp.sort : "new";
+    sp.sort === "old" || sp.sort === "title" || sp.sort === "deadline"
+      ? sp.sort
+      : "new";
 
   const initial: InitialFilters = {
     q: (sp.q ?? "").slice(0, 100),
@@ -158,6 +206,7 @@ async function SongList({
     mine: sp.mine === "1",
     seeking: sp.seeking === "1",
     vacant: sp.vacant === "1",
+    lead: sp.lead === "1",
     sort: sortKey,
   };
 

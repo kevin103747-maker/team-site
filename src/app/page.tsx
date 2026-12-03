@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireAccess, roleLabel } from "@/lib/auth/session";
 import { loadDashboard } from "@/lib/dashboard";
+import { loadLeadItems } from "@/lib/dashboard-leads";
 
 const cardCls =
   "flex flex-col gap-3 rounded-xl border border-border bg-card p-5";
@@ -30,7 +31,10 @@ function SectionTitle({
 
 async function HomeContent() {
   const { userId, profile } = await requireAccess("member");
-  const { todos, mySongs, candidates } = await loadDashboard(userId);
+  const [{ todos, mySongs, candidates }, leadSummary] = await Promise.all([
+    loadDashboard(userId),
+    loadLeadItems(userId),
+  ]);
 
   const shownTodos = todos.slice(0, MAX_TODOS);
   const hiddenTodoCount = todos.length - shownTodos.length;
@@ -44,12 +48,20 @@ async function HomeContent() {
             {roleLabel[profile.role]}
           </span>
         </p>
-        <Link
-          href="/songs/new"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
-        >
-          새 곡 등록
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/leads/new"
+            className="rounded-md border border-border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            새 리드 등록
+          </Link>
+          <Link
+            href="/songs/new"
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
+          >
+            새 곡 등록
+          </Link>
+        </div>
       </div>
 
       <section className={cardCls}>
@@ -87,6 +99,57 @@ async function HomeContent() {
             외 {hiddenTodoCount}건은 각 곡 페이지에서 확인할 수 있습니다.
           </p>
         )}
+      </section>
+
+      <section className={cardCls}>
+        <SectionTitle title="진행 중인 리드" />
+        {leadSummary.items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            진행 중인 리드가 없습니다. 리드를 받으면 &quot;새 리드 등록&quot;으로
+            팀에 공유해 주세요.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {leadSummary.items.map((l) => (
+              <li key={l.id}>
+                <Link
+                  href={`/leads/${l.id}`}
+                  className="-mx-2 flex flex-wrap items-center gap-2 rounded-md px-2 py-3 hover:bg-muted"
+                >
+                  {l.isNew && (
+                    <span className="rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                      NEW
+                    </span>
+                  )}
+                  <span className="text-sm font-medium">{l.title}</span>
+                  <span
+                    className={
+                      l.urgent
+                        ? "rounded border border-foreground/60 px-2 py-0.5 text-xs font-medium"
+                        : chipCls
+                    }
+                  >
+                    {l.label}
+                  </span>
+                  {l.songCount > 0 && (
+                    <span className={chipCls}>붙은 곡 {l.songCount}</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div>
+          <Link
+            href="/leads"
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            리드 전체 보기
+            {leadSummary.openCount > leadSummary.items.length &&
+              ` (진행 중 ${leadSummary.openCount}개)`}{" "}
+            →
+          </Link>
+        </div>
       </section>
 
       <section className={cardCls}>
