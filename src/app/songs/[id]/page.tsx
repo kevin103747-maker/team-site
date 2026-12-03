@@ -27,6 +27,7 @@ import {
   withdrawRequestAction,
 } from "./actions";
 import { SampleSection } from "./sample-section";
+import { AgreementSection } from "./agreement-section";
 
 type Song = {
   id: string;
@@ -521,6 +522,15 @@ async function SongContent({ params }: { params: Promise<{ id: string }> }) {
         }
       >
         <SampleSection songId={song.id} userId={userId} />
+      </Suspense>
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">
+            합의 기록을 불러오는 중...
+          </p>
+        }
+      >
+        <AgreementSection songId={song.id} userId={userId} />
       </Suspense>
       {past.length > 0 && (
         <section className="flex flex-col gap-2">
