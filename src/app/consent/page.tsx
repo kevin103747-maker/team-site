@@ -5,6 +5,7 @@ import { getSessionInfo } from "@/lib/auth/session";
 import { ConsentForm } from "@/components/consent-form";
 import { LogoutButton } from "@/components/logout-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import Link from "next/link";
 
 async function ConsentContent() {
   const info = await getSessionInfo();
@@ -48,6 +49,12 @@ export default function ConsentPage() {
         아래 항목을 읽고 모두 체크해야 가입 신청이 완료됩니다. 동의한 시각과
         문서 버전이 기록됩니다.
       </p>
+      <Link
+        href="/policy"
+        className="text-sm text-muted-foreground underline hover:text-foreground"
+      >
+        운영방침 전문 보기
+      </Link>
       <Suspense
         fallback={<p className="text-muted-foreground">불러오는 중...</p>}
       >

@@ -29,6 +29,30 @@ async function HomeContent() {
           </Link>
         </div>
       )}
+            {profile.role === "owner" && (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/settings"
+            className="inline-block rounded-md border border-border px-4 py-2 text-sm hover:bg-muted"
+          >
+            목록·설정 관리
+          </Link>
+          <Link
+            href="/admin/policy"
+            className="inline-block rounded-md border border-border px-4 py-2 text-sm hover:bg-muted"
+          >
+            운영방침 게시
+          </Link>
+        </div>
+      )}
+      <div>
+        <Link
+          href="/policy"
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          운영방침 보기
+        </Link>
+      </div>
       <div>
         <LogoutButton />
       </div>
