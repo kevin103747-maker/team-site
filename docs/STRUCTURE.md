@@ -67,6 +67,7 @@
 | `0007_export.sql` | export_hide_events, log_export (내보내기 기록과 해시) |
 | `0008_consent_guard.sql` | auth_role()에 "현재 운영방침 동의" 조건 추가 |
 | `0009_inactive.sql` | inactive_user_ids(), leave_song 수정(비활성은 남은 참여자로 안 셈) |
+| `0010_leads.sql` | leads(요청 곡·체크리스트 포함), lead_views(열람 기록), songs.lead_id·lead_track_no, create/update/delete_lead, set_lead_closed, record_lead_view, create_song_with_lead, set_song_lead |
 
 ## 5. 같이 봐야 하는 묶음 (한 곳만 고치면 어긋나는 것)
 
