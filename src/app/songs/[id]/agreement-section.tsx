@@ -6,6 +6,7 @@ import {
   confirmAgreementAction,
 } from "./agreement-actions";
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
+import { getInactiveIds } from "@/lib/inactive";
 
 const categories: { value: string; label: string }[] = [
   { value: "share", label: "지분·저작권 배분" },
@@ -150,7 +151,14 @@ export async function AgreementSection({
   ]);
 
   const agreements = (agreeRes.data ?? []) as Agreement[];
-  const activeMembers = (memberRes.data ?? []) as Member[];
+  const inactiveIds = await getInactiveIds();
+  const allActiveMembers = (memberRes.data ?? []) as Member[];
+  const activeMembers = allActiveMembers.filter(
+    (m) => !inactiveIds.has(m.user_id)
+  );
+  const excludedMembers = allActiveMembers.filter((m) =>
+    inactiveIds.has(m.user_id)
+  );
 
   let confirms: Confirm[] = [];
   if (agreements.length > 0) {
@@ -223,6 +231,9 @@ export async function AgreementSection({
             (m) => !confirmedIds.has(m.user_id)
           );
           const allDone = activeMembers.length > 0 && waiting.length === 0;
+          const excludedWaiting = excludedMembers.filter(
+            (m) => !confirmedIds.has(m.user_id)
+          );
           const mine = confirmedIds.has(userId);
 
           return (
@@ -261,7 +272,7 @@ export async function AgreementSection({
                 <p className="text-sm">
                   {allDone ? (
                     <span className="font-medium">
-                      현재 참여자 {activeMembers.length}명 전원 확인
+                      활동 중인 참여자 {activeMembers.length}명 전원 확인
                     </span>
                   ) : (
                     <span className="font-medium">
@@ -273,6 +284,13 @@ export async function AgreementSection({
                     </span>
                   )}
                 </p>
+                {excludedWaiting.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    비활성 상태라 확인 대상에서 제외되었습니다:{" "}
+                    {excludedWaiting.map((m) => m.user_display_name).join(", ")}
+                    . 다시 활동하면 확인 대기에 포함됩니다.
+                  </p>
+                )}
                 {latestConfirms.length > 0 && (
                   <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
                     {latestConfirms.map((c) => (

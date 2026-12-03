@@ -12,6 +12,7 @@ import {
   safeUrl,
 } from "@/lib/songs";
 import { CheckGroup } from "@/components/check-group";
+import { getInactiveIds } from "@/lib/inactive";
 import { InlineAction } from "@/components/inline-action";
 import {
   cancelInviteAction,
@@ -117,6 +118,7 @@ async function SongContent({
     ]);
 
   const labelOf = buildLabelMap(groups);
+  const inactiveIds = await getInactiveIds();
   const members = (membersRes.data ?? []) as Member[];
   const profiles = (profilesRes.data ?? []) as Prof[];
   const refs = (refsRes.data ?? []) as Ref[];
@@ -156,7 +158,11 @@ async function SongContent({
   const isLeader = song.leader_id === userId;
   const canManage = isOwner || isLeader;
 
-  const active = members.filter((m) => m.status === "active");
+  const activeAll = members.filter((m) => m.status === "active");
+  const active = activeAll.filter((m) => !inactiveIds.has(m.user_id));
+  const inactiveParticipants = activeAll.filter((m) =>
+    inactiveIds.has(m.user_id)
+  );
   const openStatuses = ["invited", "requested", "active"];
   const myRow = members.find(
     (m) => m.user_id === userId && openStatuses.includes(m.status)
@@ -551,6 +557,39 @@ async function SongContent({
               </ul>
             )}
           </section>
+
+          {inactiveParticipants.length > 0 && (
+            <section className={card}>
+              <h2 className="font-semibold">
+                비활성 참여자 ({inactiveParticipants.length}명)
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                활동을 쉬고 있는 멤버입니다. 참여 기록은 그대로 남고, 합의·샘플
+                확인 대상에서는 제외됩니다. 다시 활동하면 자동으로 돌아옵니다.
+              </p>
+              <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+                {inactiveParticipants.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-2">
+                    <span>{m.user_display_name}</span>
+                    {m.user_id === song.leader_id && (
+                      <span className="rounded border border-border px-2 py-0.5 text-xs">
+                        리더 공석
+                      </span>
+                    )}
+                    <span>{roleText(m.id)}</span>
+                    {isOwner && m.user_id !== song.leader_id && (
+                      <InlineAction action={removeParticipantAction}>
+                        <input type="hidden" name="member" value={m.id} />
+                        <button type="submit" className={subtleBtn}>
+                          참여자 제거 (어드민)
+                        </button>
+                      </InlineAction>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {myRow?.status === "active" && myParticipation}
 

@@ -8,6 +8,7 @@ import {
   type Status,
 } from "@/lib/auth/session";
 import { ActionForm } from "@/components/action-form";
+import { LedSongsNote } from "@/components/led-songs-note";
 import {
   approveMemberAction,
   rejectMemberAction,
@@ -111,6 +112,7 @@ function MemberRow({
             관리
           </summary>
           <div className="mt-3 flex flex-col gap-3 rounded-lg border border-border p-3">
+            <LedSongsNote userId={m.id} status={m.status} />
             <ActionForm
               action={setRoleAction}
               className="flex flex-wrap items-center gap-2"

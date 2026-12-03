@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
 import { buildLabelMap, getOptionGroups } from "@/lib/songs";
+import { getInactiveIds } from "@/lib/inactive";
 import {
   SongBrowser,
   type FilterOption,
@@ -83,11 +84,15 @@ async function SongList({
   const members = (membersRes.data ?? []) as MemberRow[];
   const profiles = (profilesRes.data ?? []) as Prof[];
 
+  const inactiveIds = await getInactiveIds();
   const nowMs = Date.now();
 
   const cards: SongCard[] = songs.map((s) => {
     const active = members.filter(
-      (m) => m.song_id === s.id && m.status === "active"
+      (m) =>
+        m.song_id === s.id &&
+        m.status === "active" &&
+        !inactiveIds.has(m.user_id)
     );
     const leaderProfile = profiles.find((p) => p.id === s.leader_id);
     const vacant =

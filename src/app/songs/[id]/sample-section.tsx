@@ -6,6 +6,7 @@ import {
   confirmSampleAction,
 } from "./sample-actions";
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
+import { getInactiveIds } from "@/lib/inactive";
 
 type Option = {
   id: number;
@@ -318,14 +319,24 @@ export async function SampleSection({
       .order("version_no", { ascending: false }),
     supabase
       .from("song_members")
-      .select("user_id")
+      .select("user_id,user_display_name")
       .eq("song_id", songId)
       .eq("status", "active"),
   ]);
 
   const options = (optRes.data ?? []) as Option[];
   const samples = (sampleRes.data ?? []) as Sample[];
-  const activeCount = (memberRes.data ?? []).length;
+  const inactiveIds = await getInactiveIds();
+  const memberList = (memberRes.data ?? []) as {
+    user_id: string;
+    user_display_name: string;
+  }[];
+  const activeCount = memberList.filter(
+    (m) => !inactiveIds.has(m.user_id)
+  ).length;
+  const excludedNames = memberList
+    .filter((m) => inactiveIds.has(m.user_id))
+    .map((m) => m.user_display_name);
   const names = new Map<number, string>(options.map((o) => [o.id, o.label]));
 
   let confirms: Confirm[] = [];
@@ -422,7 +433,10 @@ export async function SampleSection({
                   &quot;사실과 다르지 않음&quot; 확인 {latestConfirms.length}명
                   <span className="text-muted-foreground">
                     {" "}
-                    (참여 중 {activeCount}명)
+                    (활동 중 참여자 {activeCount}명
+                    {excludedNames.length > 0 &&
+                      ` · 비활성 제외: ${excludedNames.join(", ")}`}
+                    )
                   </span>
                   {latestConfirms.length > 0 && (
                     <span className="text-muted-foreground">
