@@ -20,9 +20,9 @@ export async function loadHidden(songId: string): Promise<HiddenRec[]> {
 }
 
 const subtleBtn =
-  "rounded-md border border-border px-3 py-1.5 text-sm hover:opacity-80 disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-xl border border-foreground/25 px-3.5 py-1.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50";
 const inputCls =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
 
 function fmt(iso: string): string {
   return new Intl.DateTimeFormat("ko-KR", {
@@ -43,12 +43,12 @@ export function HideButton({
 }) {
   return (
     <details>
-      <summary className="cursor-pointer text-sm text-muted-foreground">
+      <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
         이 기록 숨기기
       </summary>
       <InlineAction
         action={hideRecordAction}
-        className="mt-3 flex flex-col gap-2"
+        className="mt-3 flex flex-col gap-2 rounded-xl bg-muted/60 p-4"
       >
         <input type="hidden" name="type" value={type} />
         <input type="hidden" name="group" value={group} />
@@ -59,7 +59,7 @@ export function HideButton({
           placeholder="사유 (선택, 참여자 모두에게 보입니다)"
           className={inputCls}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           숨기면 다른 참여자에게는 내용이 보이지 않고, 어드민만 내용을 봅니다.
           해제는 숨긴 본인과 어드민만 할 수 있고, 숨긴 동안에는 새 버전과
           확인을 추가할 수 없습니다. 사유에는 숨긴 내용을 적지 마세요.
@@ -89,7 +89,7 @@ export function HiddenNotice({
 }) {
   const canUnhide = isOwner || rec.by_user === userId;
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-dashed border-border p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-dashed border-foreground/25 bg-muted/40 p-4">
       <p className="text-sm">
         <span className="font-medium">{rec.by_name}</span>님이 이 기록을 숨김
         처리했습니다.

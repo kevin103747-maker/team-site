@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { InlineAction } from "@/components/inline-action";
 import { CopyButton } from "@/components/copy-button";
 import { PitchForm } from "@/components/pitch-form";
+import { Avatar, Icon, StatusPill, btnSecondary, type Tone } from "@/components/ui";
 import { getInactiveIds } from "@/lib/inactive";
 import { deadlineLabel } from "@/lib/leads";
 import { formatDateTime } from "@/lib/songs";
@@ -37,13 +39,8 @@ type AgreeMini = {
   title: string;
 };
 
-const card = "flex flex-col gap-4 rounded-xl border border-border bg-card p-5";
-const chip =
-  "rounded border border-border px-2 py-0.5 text-xs text-muted-foreground";
-const strongChip =
-  "rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground";
 const inputCls =
-  "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
+  "rounded-xl border border-border bg-background px-3 py-1.5 text-sm";
 
 function todayKst(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(
@@ -51,8 +48,8 @@ function todayKst(): string {
   );
 }
 
-function statusChipClass(status: PitchEventType): string {
-  return status === "accepted" ? strongChip : chip;
+function statusTone(status: PitchEventType): Tone {
+  return status === "accepted" ? "green" : "gray";
 }
 
 export async function PitchSection({
@@ -73,8 +70,8 @@ export async function PitchSection({
 
   if (!isParticipant && !isOwner) {
     return (
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">피칭 기록</h2>
+      <section className="surface flex flex-col gap-2 p-5">
+        <h2 className="text-[15px] font-semibold">피칭 기록</h2>
         <p className="text-sm text-muted-foreground">
           피칭 기록은 이 곡의 참여자만 볼 수 있습니다.
         </p>
@@ -199,9 +196,16 @@ export async function PitchSection({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">피칭 기록</h2>
-        <p className="text-xs text-muted-foreground">
+      <div className="flex flex-col gap-2">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+          피칭 기록
+          {pitches.length > 0 && (
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {pitches.length}
+            </span>
+          )}
+        </h2>
+        <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
           외부로 곡을 보낸 사실을 남깁니다. 기록은 수정하거나 지울 수 없고,
           진행 상태는 줄을 추가하는 방식으로 쌓입니다. 잘못 적었다면 메모로
           정정을 남기세요. 이 내역은 곡 참여자와 어드민만 볼 수 있습니다.
@@ -209,22 +213,66 @@ export async function PitchSection({
       </div>
 
       {/* ---------- 지금 기준 합의 현황 ---------- */}
-      <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border p-4 text-sm">
-        <p className="font-medium">제출 전 확인: 피칭 동의 합의</p>
+      <div className="surface flex flex-col gap-3 p-5">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Icon
+            name="checkCircle"
+            size={16}
+            className="text-muted-foreground"
+          />
+          제출 전 확인: 피칭 동의 합의
+        </p>
         {nowStatus.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             이 곡에는 &quot;피칭 동의&quot; 분류의 합의가 없습니다. 기록은 할 수
             있지만, 외부 제출 전에 합의 탭에서 참여자 전원의 확인을 받아 두는
             것을 권장합니다.
           </p>
         ) : (
-          nowStatus.map((s) => (
-            <p key={s.key} className="text-xs text-muted-foreground">
-              &quot;{s.title}&quot; v{s.version} · 확인 {s.done}/{s.total}명
-              {s.waiting.length > 0 && ` · 미확인: ${s.waiting.join(", ")}`}
-              {s.waiting.length === 0 && s.total > 0 && " · 전원 확인"}
-            </p>
-          ))
+          nowStatus.map((s) => {
+            const all = s.total > 0 && s.waiting.length === 0;
+            const pct =
+              s.total > 0
+                ? Math.min(100, Math.round((s.done / s.total) * 100))
+                : 0;
+            return (
+              <div key={s.key} className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium">
+                    &quot;{s.title}&quot;
+                  </span>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75">
+                    v{s.version}
+                  </span>
+                  {s.total > 0 && (
+                    <StatusPill tone={all ? "green" : "orange"}>
+                      {all ? "전원 확인" : "확인 대기"}
+                    </StatusPill>
+                  )}
+                </div>
+                {s.total > 0 && (
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                    role="img"
+                    aria-label={`활동 중 참여자 ${s.total}명 중 ${s.done}명 확인`}
+                  >
+                    <div
+                      className={
+                        "h-full rounded-full " +
+                        (all ? "bg-emerald-500" : "bg-point")
+                      }
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  확인 {s.done}/{s.total}명
+                  {s.waiting.length > 0 && ` · 미확인: ${s.waiting.join(", ")}`}
+                  {all && " · 전원 확인"}
+                </p>
+              </div>
+            );
+          })
         )}
         <p className="text-xs text-muted-foreground">
           확인이 덜 되어도 기록은 막지 않습니다. 현황은 안내용입니다.
@@ -232,8 +280,9 @@ export async function PitchSection({
       </div>
 
       {/* ---------- 기록 폼 ---------- */}
-      <details className={card} open={pitches.length === 0}>
-        <summary className="cursor-pointer font-semibold">
+      <details className="surface p-5" open={pitches.length === 0}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <Icon name="plus" size={16} />
           새 피칭 기록하기
         </summary>
         <div className="mt-4">
@@ -250,9 +299,20 @@ export async function PitchSection({
 
       {/* ---------- 기록 목록 ---------- */}
       {pitches.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          아직 기록된 피칭이 없습니다.
-        </p>
+        <div className="surface flex items-center gap-4 p-5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+            <Icon name="inbox" size={20} />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">
+              아직 기록된 피칭이 없습니다.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              곡을 외부로 보냈다면 위의 &quot;새 피칭 기록하기&quot;로 남겨
+              주세요.
+            </p>
+          </div>
+        </div>
       ) : (
         <ul className="flex flex-col gap-4">
           {pitches.map((p) => {
@@ -265,93 +325,82 @@ export async function PitchSection({
             const canAct =
               isOwner || p.handler_id === userId || song.leader_id === userId;
 
+            const rows: [string, string | null][] = [
+              ["진행자", p.handler_name],
+              ["제출 버전", p.version_label ?? "미기재"],
+              [
+                "리드",
+                p.lead_id === null
+                  ? null
+                  : lead
+                    ? `${lead.title} · ${deadlineLabel(lead, now)}`
+                    : "리드 연결됨",
+              ],
+              ["증빙 위치", p.proof_location],
+              ["메모", p.note],
+            ];
+
             return (
-              <li key={p.id} className={card}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={statusChipClass(status)}>
-                    {eventLabel[status]}
-                  </span>
-                  <span className="font-semibold">{p.target_name}</span>
+              <li key={p.id} className="surface flex flex-col gap-4 p-5">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                    <span className="text-base font-semibold">
+                      {p.target_name}
+                    </span>
+                    <StatusPill tone={statusTone(status)}>
+                      {eventLabel[status]}
+                    </StatusPill>
+                    <span className="text-xs text-muted-foreground">
+                      제출일 {p.submitted_on}
+                    </span>
+                  </div>
                   <span className="text-xs text-muted-foreground">
-                    제출일 {p.submitted_on}
+                    {p.created_by_name} · {formatDateTime(p.created_at)} 기록
                   </span>
                 </div>
 
-                <dl className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  <div>
-                    <dt className="inline font-medium text-foreground">
-                      진행자{" "}
-                    </dt>
-                    <dd className="inline">{p.handler_name}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium text-foreground">
-                      제출 버전{" "}
-                    </dt>
-                    <dd className="inline">{p.version_label ?? "미기재"}</dd>
-                  </div>
-                  {p.lead_id !== null && (
-                    <div>
-                      <dt className="inline font-medium text-foreground">
-                        리드{" "}
-                      </dt>
-                      <dd className="inline">
-                        {lead
-                          ? `${lead.title} · ${deadlineLabel(lead, now)}`
-                          : "리드 연결됨"}
-                      </dd>
-                    </div>
-                  )}
-                  {p.proof_location && (
-                    <div>
-                      <dt className="inline font-medium text-foreground">
-                        증빙 위치{" "}
-                      </dt>
-                      <dd className="inline break-words">
-                        {p.proof_location}
-                      </dd>
-                    </div>
-                  )}
-                  {p.note && (
-                    <div>
-                      <dt className="inline font-medium text-foreground">
-                        메모{" "}
-                      </dt>
-                      <dd className="inline whitespace-pre-wrap break-words">
-                        {p.note}
-                      </dd>
-                    </div>
-                  )}
-                  <div className="text-xs">
-                    {p.created_by_name} · {formatDateTime(p.created_at)} 기록
-                  </div>
+                <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[6rem_1fr]">
+                  {rows
+                    .filter(([, v]) => v !== null && v !== "")
+                    .map(([k, v]) => (
+                      <div key={k} className="contents">
+                        <dt className="text-muted-foreground">{k}</dt>
+                        <dd className="whitespace-pre-wrap break-words">{v}</dd>
+                      </div>
+                    ))}
                 </dl>
 
                 {/* 제출 당시 정보 */}
                 <details className="text-sm">
-                  <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
                     제출 당시 정보 (참여자 {parts.length}명 · 샘플{" "}
                     {samples.length}개)
                   </summary>
-                  <div className="mt-3 flex flex-col gap-3">
-                    <div className="flex flex-col gap-1">
+                  <div className="mt-3 flex flex-col gap-4 rounded-xl bg-muted/60 p-4">
+                    <div className="flex flex-col gap-1.5">
                       <p className="font-medium">참여자와 역할</p>
                       {parts.length === 0 ? (
                         <p className="text-xs text-muted-foreground">없음</p>
                       ) : (
-                        <ul className="text-xs text-muted-foreground">
+                        <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
                           {parts.map((x) => (
-                            <li key={x.user_id}>
-                              {x.name}
-                              {rolesText(x.roles)
-                                ? ` · ${rolesText(x.roles)}`
-                                : " · 역할 미정"}
+                            <li
+                              key={x.user_id}
+                              className="flex items-center gap-2"
+                            >
+                              <Avatar name={x.name} size={18} />
+                              <span>
+                                {x.name}
+                                {rolesText(x.roles)
+                                  ? ` · ${rolesText(x.roles)}`
+                                  : " · 역할 미정"}
+                              </span>
                             </li>
                           ))}
                         </ul>
                       )}
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <p className="font-medium">사용 샘플</p>
                       {samples.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
@@ -365,7 +414,7 @@ export async function PitchSection({
                         </ul>
                       )}
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1.5">
                       <p className="font-medium">피칭 동의 확인 (제출 당시)</p>
                       {summary.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
@@ -400,28 +449,35 @@ export async function PitchSection({
 
                 {/* 진행 기록 */}
                 <details className="text-sm" open={events.length > 2}>
-                  <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
                     진행 기록 ({events.length})
                   </summary>
-                  <ul className="mt-3 flex flex-col divide-y divide-border">
-                    {events.map((e) => (
-                      <li
-                        key={e.id}
-                        className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0"
-                      >
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">
-                            {eventLabel[e.event_type]}
+                  <ul className="mt-3 flex flex-col gap-3">
+                    {events.map((e, i) => (
+                      <li key={e.id} className="flex items-start gap-3">
+                        <span
+                          className={
+                            "mt-1.5 h-2 w-2 shrink-0 rounded-full " +
+                            (i === events.length - 1
+                              ? "bg-point"
+                              : "bg-foreground/30")
+                          }
+                        />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">
+                              {eventLabel[e.event_type]}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {e.actor_name} · {formatDateTime(e.created_at)}
+                            </span>
                           </span>
-                          <span className="text-xs text-muted-foreground">
-                            {e.actor_name} · {formatDateTime(e.created_at)}
-                          </span>
+                          {e.note && (
+                            <span className="whitespace-pre-wrap break-words text-xs text-muted-foreground">
+                              {e.note}
+                            </span>
+                          )}
                         </span>
-                        {e.note && (
-                          <span className="whitespace-pre-wrap break-words text-xs text-muted-foreground">
-                            {e.note}
-                          </span>
-                        )}
                       </li>
                     ))}
                   </ul>
@@ -430,7 +486,7 @@ export async function PitchSection({
                 {canAct && (
                   <InlineAction
                     action={addPitchEventAction}
-                    className="flex flex-col gap-2 border-t border-border pt-3"
+                    className="flex flex-col gap-2 border-t border-border/70 pt-3"
                   >
                     <input type="hidden" name="song" value={songId} />
                     <input type="hidden" name="pitch" value={String(p.id)} />
@@ -454,10 +510,7 @@ export async function PitchSection({
                         aria-label="메모"
                         className={inputCls + " min-w-0 flex-1"}
                       />
-                      <button
-                        type="submit"
-                        className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
-                      >
+                      <button type="submit" className={btnSecondary}>
                         기록
                       </button>
                     </div>

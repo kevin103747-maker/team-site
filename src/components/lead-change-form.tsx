@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InlineAction } from "@/components/inline-action";
+import { btnSecondary } from "@/components/ui";
 import { changeSongLeadAction } from "@/app/songs/[id]/lead-actions";
 
 export type LeadOption = {
@@ -12,7 +13,7 @@ export type LeadOption = {
 };
 
 const selectCls =
-  "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
+  "rounded-xl border border-border bg-background px-3 py-1.5 text-sm";
 
 export function LeadChangeForm({
   songId,
@@ -87,14 +88,14 @@ export function LeadChangeForm({
         <button
           type="submit"
           disabled={unchanged}
-          className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40"
+          className={btnSecondary + " disabled:opacity-40"}
         >
           {buttonLabel}
         </button>
       </div>
 
       {pitchWarning && !unchanged && (
-        <p className="rounded-md border border-dashed border-foreground/40 p-3 text-xs text-muted-foreground">
+        <p className="rounded-xl bg-orange-100 p-3 text-xs leading-relaxed text-orange-900 dark:bg-orange-400/10 dark:text-orange-200">
           이 곡에는 이미 피칭 관련 합의가 있습니다. 리드를 바꿔도 기존 합의는
           그대로 남지만, 새 제출처에 맞춰 피칭 합의를 새 버전으로 다시 받는 것을
           권장합니다.
