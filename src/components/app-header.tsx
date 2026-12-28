@@ -4,10 +4,11 @@ import { NavLinks } from "@/components/nav-links";
 import { UserMenu } from "@/components/user-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { LogoutButton } from "@/components/logout-button";
+import { Icon } from "@/components/ui";
 
 function HeaderShell({ children }: { children: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 bg-hero/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-6">
         {children}
       </div>
@@ -15,10 +16,21 @@ function HeaderShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function BrandMark() {
+  return (
+    <>
+      <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-accent-foreground">
+        <Icon name="note" size={15} />
+      </span>
+      <span className="text-base font-bold tracking-tight">팀 작업실</span>
+    </>
+  );
+}
+
 function Brand() {
   return (
-    <Link href="/" className="text-base font-bold tracking-tight">
-      팀 작업실
+    <Link href="/" className="flex items-center gap-2">
+      <BrandMark />
     </Link>
   );
 }
@@ -27,7 +39,9 @@ function Brand() {
 export function HeaderFallback() {
   return (
     <HeaderShell>
-      <span className="text-base font-bold tracking-tight">팀 작업실</span>
+      <span className="flex items-center gap-2">
+        <BrandMark />
+      </span>
     </HeaderShell>
   );
 }
@@ -70,7 +84,7 @@ export async function AppHeader() {
 
   return (
     <HeaderShell>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-5">
         <Brand />
         <NavLinks />
       </div>
