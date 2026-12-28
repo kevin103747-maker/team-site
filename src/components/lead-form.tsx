@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CheckGroup } from "@/components/check-group";
+import { FieldRow } from "@/components/field-row";
 import { Icon, btnPrimary } from "@/components/ui";
 import type { SongFormState } from "@/lib/song-form";
 import type { LeadFormInitial } from "@/lib/leads";
@@ -26,6 +27,28 @@ function one(v: Values, name: string, fallback: string): string {
 }
 function many(v: Values, name: string, fallback: string[]): string[] {
   return v ? (v[name] ?? []) : fallback;
+}
+
+function flat(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
+// 줄바꿈으로 나뉜 글을 "a, b, c"로 보여 줍니다.
+function linesSummary(s: string): string {
+  return s
+    .split(/\r?\n/)
+    .map(flat)
+    .filter(Boolean)
+    .join(", ");
+}
+
+// 요청 곡 제목들을 "2곡 · 곡A, 곡B"로 보여 줍니다. 요청 곡이 없으면 빈 글.
+function trackSummary(titles: string[]): string {
+  if (titles.length === 0) return "";
+  const named = titles.map(flat).filter(Boolean);
+  return named.length > 0
+    ? `${titles.length}곡 · ${named.join(", ")}`
+    : `${titles.length}곡`;
 }
 
 function startRefCount(v: Values, p: string, init?: TrackInit): number {
@@ -154,10 +177,14 @@ function Fields({
   genres,
   initial,
   v,
+  isEdit,
+  hasError,
 }: {
   genres: Opt[];
   initial: LeadFormInitial;
   v: Values;
+  isEdit: boolean;
+  hasError: boolean;
 }) {
   const [trackCount, setTrackCount] = useState(() =>
     v
@@ -165,157 +192,213 @@ function Fields({
       : initial.tracks.length
   );
 
+  // ---------- 줄 요약 (처음 값) ----------
+  const initProvider = flat(one(v, "provider", initial.provider));
+  const initLimitRaw = one(v, "submit_limit", initial.submitLimit).trim();
+  const initLimit = initLimitRaw ? `${initLimitRaw}곡` : "";
+  const initNote = flat(one(v, "source_note", initial.sourceNote));
+  const initCheck = linesSummary(one(v, "checklist", initial.checklist));
+  const initTitles = v
+    ? Object.keys(v)
+        .map((k) => k.match(/^t(\d+)_title$/))
+        .filter((m): m is RegExpMatchArray => !!m)
+        .sort((a, b) => Number(a[1]) - Number(b[1]))
+        .map((m) => v[m[0]]?.[0] ?? "")
+    : initial.tracks.map((t) => t.title);
+  const initTracks = trackSummary(initTitles);
+
+  // 수정 화면은 전부 펼치고, 저장 오류가 났을 때는 값이 있는 줄만 펼칩니다.
+  const openIf = (summary: string) =>
+    isEdit || (hasError && summary !== "");
+
   return (
     <>
+      <section className={cardCls}>
+        <label className="flex flex-col gap-2">
+          <span className="text-lg font-semibold">
+            {isEdit ? "리드 제목" : "어떤 리드예요?"}
+          </span>
+          <input
+            name="title"
+            required
+            maxLength={150}
+            placeholder="리드 제목 (알아보기 쉬운 이름이면 돼요)"
+            defaultValue={one(v, "title", initial.title)}
+            className={inputCls + " py-3 text-base"}
+          />
+        </label>
+
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-medium">
+            받은 내용{" "}
+            <span className={hintCls}>
+              원문을 통째로 붙여넣으면 돼요. 동의·유의·참고 사항까지 그대로요.
+              (최대 20,000자)
+            </span>
+          </span>
+          <textarea
+            name="body"
+            rows={8}
+            maxLength={20000}
+            placeholder="받은 메일이나 메시지를 여기에 붙여넣어 주세요"
+            defaultValue={one(v, "body", initial.body)}
+            className={inputCls}
+          />
+        </label>
+
+        <label className="flex flex-col gap-2 sm:max-w-xs">
+          <span className="text-sm font-medium">
+            마감 일시{" "}
+            <span className={hintCls}>한국 시간, 선택 · 적으면 D-숫자로 보여요</span>
+          </span>
+          <input
+            type="datetime-local"
+            name="deadline_at"
+            defaultValue={one(v, "deadline_at", initial.deadline)}
+            className={inputCls}
+          />
+        </label>
+      </section>
+
       <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         리드는 활동 중인 멤버 전체가 볼 수 있고, 열람 기록이 남습니다. 팀 밖으로
         옮기지 마세요. 제공처 내부 관리용 번호나 공개 등급은 적지 않아도
         됩니다.
       </p>
 
-      <section className={cardCls}>
-        <h2 className="text-[15px] font-semibold">기본 정보</h2>
+      <section className="surface overflow-hidden">
+        <div className="flex flex-col gap-1 border-b border-border/70 px-5 py-4">
+          <h2 className="text-[15px] font-semibold">더 알려주기</h2>
+          <p className={hintCls}>
+            전부 선택이에요. 적고 싶은 줄만 눌러서 적어요.
+          </p>
+        </div>
 
-        <label className={labelCls}>
-          제목
-          <input
-            name="title"
-            required
-            maxLength={150}
-            defaultValue={one(v, "title", initial.title)}
-            className={inputCls}
-          />
-        </label>
-
-        <label className={labelCls}>
-          <span>
-            제공처 <span className={hintCls}>회사·아티스트명, 선택</span>
-          </span>
+        <FieldRow
+          title="제공처"
+          hint="회사·아티스트명"
+          emptyText="없음"
+          initialSummary={initProvider}
+          readSummary={(fd) => flat(String(fd.get("provider") ?? ""))}
+          defaultOpen={openIf(initProvider)}
+        >
           <input
             name="provider"
+            aria-label="제공처"
             maxLength={200}
             defaultValue={one(v, "provider", initial.provider)}
             className={inputCls}
           />
-        </label>
+        </FieldRow>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className={labelCls}>
-            <span>
-              마감 일시 <span className={hintCls}>한국 시간, 선택</span>
-            </span>
-            <input
-              type="datetime-local"
-              name="deadline_at"
-              defaultValue={one(v, "deadline_at", initial.deadline)}
-              className={inputCls}
-            />
-          </label>
-          <label className={labelCls}>
-            <span>
-              제출 가능 곡 수 <span className={hintCls}>선택</span>
-            </span>
-            <input
-              type="number"
-              name="submit_limit"
-              min={1}
-              max={99}
-              defaultValue={one(v, "submit_limit", initial.submitLimit)}
-              className={inputCls}
-            />
-          </label>
-        </div>
+        <FieldRow
+          title="제출 가능 곡 수"
+          emptyText="없음"
+          initialSummary={initLimit}
+          readSummary={(fd) => {
+            const n = String(fd.get("submit_limit") ?? "").trim();
+            return n ? `${n}곡` : "";
+          }}
+          defaultOpen={openIf(initLimit)}
+        >
+          <input
+            type="number"
+            name="submit_limit"
+            aria-label="제출 가능 곡 수"
+            min={1}
+            max={99}
+            defaultValue={one(v, "submit_limit", initial.submitLimit)}
+            className={inputCls + " sm:max-w-[10rem]"}
+          />
+        </FieldRow>
 
-        <label className={labelCls}>
-          <span>
-            원문 위치 메모{" "}
-            <span className={hintCls}>
-              예: 메일 제목, 받은 날짜 (파일은 저장하지 않습니다)
-            </span>
-          </span>
+        <FieldRow
+          title="원문 위치 메모"
+          hint="예: 메일 제목, 받은 날짜 (파일은 저장하지 않습니다)"
+          emptyText="없음"
+          initialSummary={initNote}
+          readSummary={(fd) => flat(String(fd.get("source_note") ?? ""))}
+          defaultOpen={openIf(initNote)}
+        >
           <input
             name="source_note"
+            aria-label="원문 위치 메모"
             maxLength={500}
             defaultValue={one(v, "source_note", initial.sourceNote)}
             className={inputCls}
           />
-        </label>
-      </section>
+        </FieldRow>
 
-      <section className={cardCls}>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold">본문</h2>
-          <p className={hintCls}>
-            원문의 동의·유의·참고 사항을 그대로 붙여넣으세요. 최대 20,000자.
-          </p>
-        </div>
-        <textarea
-          name="body"
-          rows={12}
-          maxLength={20000}
-          defaultValue={one(v, "body", initial.body)}
-          className={inputCls}
-          aria-label="본문"
-        />
-      </section>
-
-      <section className={cardCls}>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold">제출 체크리스트</h2>
-          <p className={hintCls}>
-            한 줄에 하나씩, 최대 10줄. 예: &quot;최종본 mp3&quot;, &quot;가사
-            문서&quot;. 비워 둬도 됩니다.
-          </p>
-        </div>
-        <textarea
-          name="checklist"
-          rows={5}
-          defaultValue={one(v, "checklist", initial.checklist)}
-          className={inputCls}
-          aria-label="제출 체크리스트"
-        />
-      </section>
-
-      <section className={cardCls}>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold">요청 곡</h2>
-          <p className={hintCls}>
-            리드가 곡별 요청을 담고 있을 때만 적으세요. 최대 10개. 비워 둔 칸은
-            저장되지 않습니다.
-          </p>
-        </div>
-
-        {Array.from({ length: trackCount }, (_, i) => (
-          <TrackEditor
-            key={i}
-            index={i}
-            genres={genres}
-            v={v}
-            init={initial.tracks[i]}
+        <FieldRow
+          title="제출 체크리스트"
+          hint={
+            '한 줄에 하나씩, 최대 10줄. 예: "최종본 mp3", "가사 문서". 비워 둬도 됩니다.'
+          }
+          emptyText="없음"
+          initialSummary={initCheck}
+          readSummary={(fd) => linesSummary(String(fd.get("checklist") ?? ""))}
+          defaultOpen={openIf(initCheck)}
+        >
+          <textarea
+            name="checklist"
+            aria-label="제출 체크리스트"
+            rows={5}
+            defaultValue={one(v, "checklist", initial.checklist)}
+            className={inputCls}
           />
-        ))}
+        </FieldRow>
 
-        <div className="flex flex-wrap gap-2">
-          {trackCount < MAX_TRACKS && (
-            <button
-              type="button"
-              onClick={() => setTrackCount((n) => Math.min(MAX_TRACKS, n + 1))}
-              className={smallBtn}
-            >
-              <Icon name="plus" size={14} />
-              요청 곡 추가
-            </button>
-          )}
-          {trackCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setTrackCount((n) => Math.max(0, n - 1))}
-              className={smallBtn}
-            >
-              마지막 요청 곡 지우기
-            </button>
-          )}
-        </div>
+        <FieldRow
+          title="요청 곡 나눠 적기"
+          hint="리드가 곡별 요청을 담고 있을 때만 적으세요. 최대 10개. 비워 둔 칸은 저장되지 않아요. 안 적어도 곡을 이 리드에 연결할 수 있어요."
+          emptyText="없음"
+          initialSummary={initTracks}
+          readSummary={(fd) => {
+            const titles: string[] = [];
+            for (let i = 0; i < MAX_TRACKS; i++) {
+              if (!fd.has(`t${i}_title`)) break;
+              titles.push(String(fd.get(`t${i}_title`) ?? ""));
+            }
+            return trackSummary(titles);
+          }}
+          defaultOpen={openIf(initTracks)}
+        >
+          <div className="flex flex-col gap-4">
+            {Array.from({ length: trackCount }, (_, i) => (
+              <TrackEditor
+                key={i}
+                index={i}
+                genres={genres}
+                v={v}
+                init={initial.tracks[i]}
+              />
+            ))}
+
+            <div className="flex flex-wrap gap-2">
+              {trackCount < MAX_TRACKS && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTrackCount((n) => Math.min(MAX_TRACKS, n + 1))
+                  }
+                  className={smallBtn}
+                >
+                  <Icon name="plus" size={14} />
+                  요청 곡 추가
+                </button>
+              )}
+              {trackCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTrackCount((n) => Math.max(0, n - 1))}
+                  className={smallBtn}
+                >
+                  마지막 요청 곡 지우기
+                </button>
+              )}
+            </div>
+          </div>
+        </FieldRow>
       </section>
     </>
   );
@@ -351,7 +434,13 @@ export function LeadForm({
         <input type="hidden" name="lead_id" value={String(leadId)} />
       )}
 
-      <Fields genres={genres} initial={initial} v={state.values} />
+      <Fields
+        genres={genres}
+        initial={initial}
+        v={state.values}
+        isEdit={leadId !== undefined}
+        hasError={!!state.error}
+      />
 
       <div className="sticky bottom-4 z-10 flex flex-col gap-2 rounded-2xl bg-card px-5 py-3 shadow-lg ring-1 ring-border">
         {state.error && (

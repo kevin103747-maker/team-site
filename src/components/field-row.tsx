@@ -35,10 +35,12 @@ export function FieldRow({
       ref={ref}
       open={defaultOpen}
       onChange={refresh}
+      // 안쪽 버튼(추가·지우기)을 누른 직후에도 요약을 다시 읽습니다
+      onClick={() => setTimeout(refresh, 0)}
       className="group border-b border-border/70 last:border-b-0"
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
-        <span className="w-28 shrink-0 text-sm font-medium">{title}</span>
+        <span className="w-36 shrink-0 text-sm font-medium">{title}</span>
         <span
           className={
             "min-w-0 flex-1 truncate text-sm " +
