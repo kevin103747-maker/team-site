@@ -7,6 +7,7 @@ import {
 } from "./sample-actions";
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
 import { getInactiveIds } from "@/lib/inactive";
+import { Icon, StatusPill } from "@/components/ui";
 
 type Option = {
   id: number;
@@ -47,11 +48,11 @@ type Confirm = {
 };
 
 const primaryBtn =
-  "rounded-md border border-foreground bg-foreground px-3 py-1.5 text-sm text-background hover:opacity-80 disabled:opacity-50";
-const subtleBtn =
-  "rounded-md border border-border px-3 py-1.5 text-sm hover:opacity-80 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const inputCls =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+const versionCls =
+  "rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75";
 
 function fmt(iso: string): string {
   return new Intl.DateTimeFormat("ko-KR", {
@@ -70,7 +71,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -251,7 +252,7 @@ function SampleDetails({
               href={s.terms_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline"
+              className="underline underline-offset-2"
             >
               약관 링크
             </a>
@@ -266,7 +267,7 @@ function SampleDetails({
     ["메모", s.note],
   ];
   return (
-    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[7rem_1fr]">
+    <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[7rem_1fr]">
       {rows
         .filter(([, v]) => v !== null && v !== "")
         .map(([k, v]) => (
@@ -297,8 +298,8 @@ export async function SampleSection({
 
   if (!isParticipant && !isOwner) {
     return (
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">사용 샘플</h2>
+      <section className="surface flex flex-col gap-2 p-5">
+        <h2 className="text-[15px] font-semibold">사용 샘플</h2>
         <p className="text-sm text-muted-foreground">
           사용 샘플 내역은 이 곡의 참여자만 볼 수 있습니다.
         </p>
@@ -334,6 +335,9 @@ export async function SampleSection({
   const activeCount = memberList.filter(
     (m) => !inactiveIds.has(m.user_id)
   ).length;
+  const activeIds = new Set(
+    memberList.filter((m) => !inactiveIds.has(m.user_id)).map((m) => m.user_id)
+  );
   const excludedNames = memberList
     .filter((m) => inactiveIds.has(m.user_id))
     .map((m) => m.user_display_name);
@@ -367,13 +371,22 @@ export async function SampleSection({
     (h) => h.rec_type === "sample" && !shownGroupIds.has(h.rec_group)
   );
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">사용 샘플</h2>
-      <p className="text-xs text-muted-foreground">
-        기록은 수정하거나 지울 수 없습니다. 고치려면 새 버전으로 남기고, 이전
-        버전은 이력으로 보존됩니다. 기록이 없으면 샘플 없음으로 봅니다. 이
-        내역은 곡 참여자와 어드민만 볼 수 있습니다.
-      </p>
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+          사용 샘플
+          {groups.length > 0 && (
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {groups.length}
+            </span>
+          )}
+        </h2>
+        <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+          기록은 수정하거나 지울 수 없습니다. 고치려면 새 버전으로 남기고, 이전
+          버전은 이력으로 보존됩니다. 기록이 없으면 샘플 없음으로 봅니다. 이
+          내역은 곡 참여자와 어드민만 볼 수 있습니다.
+        </p>
+      </div>
 
       {sampleRes.error && (
         <p className="text-sm text-red-600 dark:text-red-400">
@@ -382,7 +395,18 @@ export async function SampleSection({
       )}
 
       {!sampleRes.error && groups.length === 0 && placeholders.length === 0 && (
-        <p className="text-sm text-muted-foreground">등록된 샘플 없음</p>
+        <div className="surface flex items-center gap-4 p-5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+            <Icon name="note" size={20} />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">등록된 샘플 없음</p>
+            <p className="text-xs text-muted-foreground">
+              외부 샘플이나 AI 생성 소재를 쓰지 않았다면 기록하지 않아도 됩니다.
+              기록이 없으면 샘플 없음으로 봅니다.
+            </p>
+          </div>
+        </div>
       )}
 
       {placeholders.map((h) => (
@@ -395,18 +419,24 @@ export async function SampleSection({
           withContent={false}
         />
       ))}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-4">
         {groups.map(([gid, versions]) => {
           const latest = versions[0];
           const older = versions.slice(1);
           const latestConfirms = confirmsOf(latest.id);
           const mine = latestConfirms.some((c) => c.user_id === userId);
+          // 활동 중인 참여자 중 확인한 사람 수 (진행 막대와 알약 표시에만 사용)
+          const activeConfirmed = latestConfirms.filter((c) =>
+            activeIds.has(c.user_id)
+          ).length;
+          const allConfirmed = activeCount > 0 && activeConfirmed >= activeCount;
+          const pct =
+            activeCount > 0
+              ? Math.min(100, Math.round((activeConfirmed / activeCount) * 100))
+              : 0;
 
           return (
-            <li
-              key={gid}
-              className="flex flex-col gap-3 rounded-md border border-border p-3"
-            >
+            <li key={gid} className="surface flex flex-col gap-4 p-5">
               {hiddenOf(gid) && (
                 <HiddenNotice
                   rec={hiddenOf(gid)!}
@@ -416,11 +446,18 @@ export async function SampleSection({
                   withContent
                 />
               )}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{latest.source_name}</span>
-                <span className="rounded border border-border px-2 py-0.5 text-xs">
-                  버전 {latest.version_no}
-                </span>
+              <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                  <span className="text-base font-semibold">
+                    {latest.source_name}
+                  </span>
+                  <span className={versionCls}>버전 {latest.version_no}</span>
+                  {activeCount > 0 && (
+                    <StatusPill tone={allConfirmed ? "green" : "orange"}>
+                      {allConfirmed ? "전원 확인" : "확인 대기"}
+                    </StatusPill>
+                  )}
+                </div>
                 <span className="text-xs text-muted-foreground">
                   {latest.created_by_name} · {fmt(latest.created_at)} 기록
                 </span>
@@ -428,7 +465,22 @@ export async function SampleSection({
 
               <SampleDetails s={latest} names={names} />
 
-              <div className="flex flex-col gap-2 border-t border-border pt-2">
+              <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
+                {activeCount > 0 && (
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                    role="img"
+                    aria-label={`활동 중 참여자 ${activeCount}명 중 ${activeConfirmed}명 확인`}
+                  >
+                    <div
+                      className={
+                        "h-full rounded-full " +
+                        (allConfirmed ? "bg-emerald-500" : "bg-point")
+                      }
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
                 <p className="text-sm">
                   &quot;사실과 다르지 않음&quot; 확인 {latestConfirms.length}명
                   <span className="text-muted-foreground">
@@ -456,20 +508,20 @@ export async function SampleSection({
                   </InlineAction>
                 )}
                 {isParticipant && mine && (
-                  <p className="text-xs text-muted-foreground">
-                    이 버전을 확인했습니다.
+                  <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Icon name="check" size={13} />이 버전을 확인했습니다.
                   </p>
                 )}
               </div>
 
               {isParticipant && (
                 <details>
-                  <summary className="cursor-pointer text-sm">
+                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
                     새 버전으로 수정
                   </summary>
                   <InlineAction
                     action={reviseSampleAction}
-                    className="mt-3 flex flex-col gap-3"
+                    className="mt-3 flex flex-col gap-3 rounded-xl bg-muted/60 p-4"
                   >
                     <input type="hidden" name="prev" value={latest.id} />
                     <input type="hidden" name="song" value={songId} />
@@ -491,7 +543,7 @@ export async function SampleSection({
               )}
               {older.length > 0 && (
                 <details>
-                  <summary className="cursor-pointer text-sm text-muted-foreground">
+                  <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
                     이전 버전 {older.length}개
                   </summary>
                   <ul className="mt-2 flex flex-col gap-3">
@@ -500,7 +552,7 @@ export async function SampleSection({
                       return (
                         <li
                           key={v.id}
-                          className="flex flex-col gap-2 rounded-md border border-border p-3"
+                          className="flex flex-col gap-2 rounded-xl bg-muted/60 p-4"
                         >
                           <p className="text-xs text-muted-foreground">
                             버전 {v.version_no} · {v.created_by_name} ·{" "}
@@ -527,13 +579,14 @@ export async function SampleSection({
       </ul>
 
       {isParticipant ? (
-        <details className="rounded-md border border-border p-3">
-          <summary className="cursor-pointer text-sm font-medium">
+        <details className="surface p-5">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon name="plus" size={16} />
             샘플 기록 추가
           </summary>
           <InlineAction
             action={addSampleAction}
-            className="mt-3 flex flex-col gap-3"
+            className="mt-4 flex flex-col gap-3"
           >
             <input type="hidden" name="song" value={songId} />
             <SampleFields options={options} />

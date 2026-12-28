@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { deadlineLabel, leadState } from "@/lib/leads";
 import { LeadChangeForm, type LeadOption } from "@/components/lead-change-form";
+import { Icon, StatusPill } from "@/components/ui";
 
 type LeadMini = {
   id: number;
@@ -12,11 +13,7 @@ type LeadMini = {
 };
 
 const cols = "id, title, deadline_at, closed_at, tracks";
-const card = "flex flex-col gap-3 rounded-xl border border-border bg-card p-5";
-const chip =
-  "rounded border border-border px-2 py-0.5 text-xs text-muted-foreground";
-const strongChip =
-  "rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground";
+const card = "surface flex flex-col gap-3 p-5";
 
 export async function LeadSection({
   songId,
@@ -79,13 +76,21 @@ export async function LeadSection({
   return (
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">리드</h2>
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+          <Icon name="file" size={17} className="text-muted-foreground" />
+          리드
+        </h2>
         {current && (
           <Link
             href={`/leads/${current.id}`}
-            className="text-sm text-muted-foreground hover:text-foreground"
+            className="group inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
-            리드 보기 →
+            리드 보기
+            <Icon
+              name="arrow"
+              size={14}
+              className="transition-transform group-hover:translate-x-0.5"
+            />
           </Link>
         )}
       </div>
@@ -95,14 +100,18 @@ export async function LeadSection({
           리드 없이 진행하는 단독 곡입니다.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={chip}>리드 연결됨</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <StatusPill>리드 연결됨</StatusPill>
           {current && (
-            <span className={state === "open" ? strongChip : chip}>
+            <StatusPill tone={state === "open" ? "orange" : "gray"}>
               {deadlineLabel(current, now)}
+            </StatusPill>
+          )}
+          {trackNo !== null && (
+            <span className="text-xs text-muted-foreground">
+              요청 곡 #{trackNo}
             </span>
           )}
-          {trackNo !== null && <span className={chip}>요청 곡 #{trackNo}</span>}
         </div>
       )}
 
