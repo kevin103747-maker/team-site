@@ -42,7 +42,7 @@ async function EditLeadContent({ params }: { params: Promise<{ id: string }> }) 
   return (
     <>
       {maxNo > 0 && (
-        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+        <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
           요청 곡 #{maxNo}까지는 연결된 곡이 있어 개수를 줄일 수 없습니다. 내용은
           자유롭게 고칠 수 있습니다.
         </p>
@@ -65,13 +65,21 @@ export default function EditLeadPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">리드 수정</h1>
-      <Suspense
-        fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}
-      >
-        <EditLeadContent params={params} />
-      </Suspense>
+    <main>
+      <section className="bg-hero">
+        <div className="mx-auto max-w-3xl px-6 pb-7 pt-7">
+          <h1 className="text-2xl font-bold tracking-tight">리드 수정</h1>
+        </div>
+      </section>
+      <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-8">
+        <Suspense
+          fallback={
+            <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+          }
+        >
+          <EditLeadContent params={params} />
+        </Suspense>
+      </div>
     </main>
   );
 }

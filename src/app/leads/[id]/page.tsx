@@ -14,6 +14,15 @@ import { InlineAction } from "@/components/inline-action";
 import { DeleteLeadForm } from "@/components/delete-lead-form";
 import { LeadViewRecorder } from "@/components/lead-view-recorder";
 import { Watermark } from "@/components/watermark";
+import {
+  Avatar,
+  Icon,
+  SectionHeading,
+  StatusPill,
+  btnPrimary,
+  btnSecondary,
+  statusTone,
+} from "@/components/ui";
 import { setLeadClosedAction } from "./actions";
 
 type LinkedSong = {
@@ -29,10 +38,6 @@ type ViewRow = {
   last_viewed_at: string;
 };
 
-const card = "flex flex-col gap-3 rounded-xl border border-border bg-card p-5";
-const subtleBtn =
-  "rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground";
-
 function SongLine({
   song,
   status,
@@ -44,15 +49,18 @@ function SongLine({
     <li>
       <Link
         href={`/songs/${song.id}`}
-        className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:border-foreground/40"
+        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
       >
-        <span className="font-medium">{song.title}</span>
-        {status && (
-          <span className="text-xs text-muted-foreground">{status}</span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          · {song.created_by_name}
+        <Avatar name={song.created_by_name} size={28} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">
+            {song.title}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {song.created_by_name}
+          </span>
         </span>
+        {status && <StatusPill tone={statusTone(status)}>{status}</StatusPill>}
       </Link>
     </li>
   );
@@ -100,180 +108,239 @@ async function LeadContent({ params }: { params: Promise<{ id: string }> }) {
   const songsOfTrack = (no: number) =>
     songs.filter((s) => s.lead_track_no === no);
   const wholeLeadSongs = songs.filter((s) => s.lead_track_no === null);
+  const sideSongs = tracks.length > 0 ? wholeLeadSongs : songs;
+
+  const meta: { label: string; value: React.ReactNode }[] = [];
+  if (lead.provider) meta.push({ label: "제공처", value: lead.provider });
+  if (lead.deadline_at)
+    meta.push({ label: "마감", value: formatDateTime(lead.deadline_at) });
+  meta.push({
+    label: "등록",
+    value: (
+      <span className="inline-flex items-center gap-1.5">
+        <Avatar name={lead.created_by_name} size={18} />
+        {lead.created_by_name} · {formatDateTime(lead.created_at)}
+      </span>
+    ),
+  });
+  if (lead.source_note)
+    meta.push({ label: "원문 위치", value: lead.source_note });
 
   return (
     <>
       <Watermark text={profile.display_name} />
       <LeadViewRecorder leadId={lead.id} />
 
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            className={
-              "rounded-full px-2 py-0.5 " +
-              (state === "open"
-                ? "bg-accent font-medium text-accent-foreground"
-                : "border border-border text-muted-foreground")
-            }
+      {/* ---------- 머리띠 ---------- */}
+      <section className="bg-hero">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-6 pb-7 pt-6">
+          <Link
+            href="/leads"
+            className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
-            {deadlineLabel(lead, now)}
-          </span>
-          {lead.submit_limit !== null && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-muted-foreground">
-              제출 가능 {lead.submit_limit}곡
-            </span>
-          )}
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight">{lead.title}</h1>
-        <dl className="flex flex-col gap-1 text-sm text-muted-foreground">
-          {lead.provider && (
-            <div>
-              <dt className="inline font-medium text-foreground">제공처 </dt>
-              <dd className="inline">{lead.provider}</dd>
-            </div>
-          )}
-          {lead.deadline_at && (
-            <div>
-              <dt className="inline font-medium text-foreground">마감 </dt>
-              <dd className="inline">{formatDateTime(lead.deadline_at)}</dd>
-            </div>
-          )}
-          <div>
-            <dt className="inline font-medium text-foreground">등록 </dt>
-            <dd className="inline">
-              {lead.created_by_name} · {formatDateTime(lead.created_at)}
-            </dd>
+            <span aria-hidden>←</span> 리드 목록
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusPill tone={state === "open" ? "orange" : "gray"}>
+              {deadlineLabel(lead, now)}
+            </StatusPill>
+            {lead.submit_limit !== null && (
+              <span className="text-xs text-muted-foreground">
+                제출 가능 {lead.submit_limit}곡
+              </span>
+            )}
           </div>
-          {lead.source_note && (
-            <div>
-              <dt className="inline font-medium text-foreground">원문 위치 </dt>
-              <dd className="inline">{lead.source_note}</dd>
-            </div>
-          )}
-        </dl>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {state === "open" && (
-            <Link
-              href={`/songs/new?lead=${lead.id}`}
-              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
-            >
-              이 리드로 곡 만들기
-            </Link>
-          )}
-          {canEdit && (
-            <Link href={`/leads/${lead.id}/edit`} className={subtleBtn}>
-              수정
-            </Link>
-          )}
-          {canEdit && (lead.closed_at || state === "open") && (
-            <InlineAction
-              action={setLeadClosedAction}
-              className="flex flex-wrap items-center gap-2"
-            >
-              <input type="hidden" name="lead_id" value={String(lead.id)} />
-              <input
-                type="hidden"
-                name="closed"
-                value={lead.closed_at ? "0" : "1"}
-              />
-              <button type="submit" className={subtleBtn}>
-                {lead.closed_at ? "다시 열기" : "종료 처리"}
-              </button>
-            </InlineAction>
-          )}
-        </div>
-      </header>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
+            {lead.title}
+          </h1>
 
-      <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-        이 화면은 팀 밖으로 옮기지 마세요. 열람 기록이 남고, 화면에는 보는 사람의
-        이름이 흐리게 표시됩니다.
-      </p>
-
-      {checklist.length > 0 && (
-        <section className={card}>
-          <h2 className="font-semibold">제출 체크리스트</h2>
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {checklist.map((item, i) => (
-              <li key={i} className="flex gap-2">
-                <span aria-hidden>☐</span>
-                <span className="break-words">{item}</span>
-              </li>
+          <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+            {meta.map((m) => (
+              <div key={m.label} className="flex items-center gap-1.5">
+                <dt className="text-muted-foreground">{m.label}</dt>
+                <dd className="font-medium">{m.value}</dd>
+              </div>
             ))}
-          </ul>
-        </section>
-      )}
+          </dl>
 
-      {lead.body && (
-        <section className={card}>
-          <h2 className="font-semibold">본문</h2>
-          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-            {lead.body}
-          </p>
-        </section>
-      )}
+          <div className="flex flex-wrap items-center gap-2">
+            {state === "open" && (
+              <Link href={`/songs/new?lead=${lead.id}`} className={btnPrimary}>
+                <Icon name="plus" size={15} />
+                이 리드로 곡 만들기
+              </Link>
+            )}
+            {canEdit && (
+              <Link href={`/leads/${lead.id}/edit`} className={btnSecondary}>
+                수정
+              </Link>
+            )}
+            {canEdit && (lead.closed_at || state === "open") && (
+              <InlineAction
+                action={setLeadClosedAction}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input type="hidden" name="lead_id" value={String(lead.id)} />
+                <input
+                  type="hidden"
+                  name="closed"
+                  value={lead.closed_at ? "0" : "1"}
+                />
+                <button type="submit" className={btnSecondary}>
+                  {lead.closed_at ? "다시 열기" : "종료 처리"}
+                </button>
+              </InlineAction>
+            )}
+          </div>
+        </div>
+      </section>
 
-      {tracks.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">요청 곡 ({tracks.length})</h2>
-          {tracks.map((t) => {
-            const attached = songsOfTrack(t.no);
-            return (
-              <div key={t.no} className={card}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold">
-                    #{t.no} · {t.title}
-                  </h3>
-                  {state === "open" && (
-                    <Link
-                      href={`/songs/new?lead=${lead.id}&track=${t.no}`}
-                      className={subtleBtn}
-                    >
-                      이 요청 곡으로 시작
-                    </Link>
-                  )}
-                </div>
-                {t.concept && (
-                  <p className="whitespace-pre-wrap break-words text-sm">
-                    {t.concept}
-                  </p>
-                )}
-                {t.genre_ids.length > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    장르:{" "}
-                    {t.genre_ids
-                      .map((g) => labels.get(g))
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                )}
-                {t.refs.length > 0 && (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {t.refs.map((r, i) => {
-                      const href = safeUrl(r.url);
-                      return (
-                        <li key={i} className="text-muted-foreground">
-                          {href ? (
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="underline underline-offset-2"
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-8">
+        <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+          이 화면은 팀 밖으로 옮기지 마세요. 열람 기록이 남고, 화면에는 보는
+          사람의 이름이 흐리게 표시됩니다.
+        </p>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          {/* ---------- 왼쪽: 본문, 요청 곡 ---------- */}
+          <div className="flex min-w-0 flex-col gap-6">
+            {lead.body && (
+              <section className="surface flex flex-col gap-3 p-5 sm:p-6">
+                <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+                  <Icon
+                    name="file"
+                    size={17}
+                    className="text-muted-foreground"
+                  />
+                  본문
+                </h2>
+                <p className="whitespace-pre-wrap break-words text-sm leading-7">
+                  {lead.body}
+                </p>
+              </section>
+            )}
+
+            {tracks.length > 0 && (
+              <section className="flex flex-col gap-3">
+                <SectionHeading
+                  icon="note"
+                  title="요청 곡"
+                  count={tracks.length}
+                />
+                {tracks.map((t) => {
+                  const attached = songsOfTrack(t.no);
+                  const genreNames = t.genre_ids
+                    .map((g) => labels.get(g))
+                    .filter((x): x is string => Boolean(x));
+                  return (
+                    <div key={t.no} className="surface flex flex-col gap-3 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="flex items-center gap-2 font-semibold">
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-foreground/75">
+                            #{t.no}
+                          </span>
+                          {t.title}
+                        </h3>
+                        {state === "open" && (
+                          <Link
+                            href={`/songs/new?lead=${lead.id}&track=${t.no}`}
+                            className={btnSecondary}
+                          >
+                            이 요청 곡으로 시작
+                          </Link>
+                        )}
+                      </div>
+                      {t.concept && (
+                        <p className="whitespace-pre-wrap break-words rounded-xl bg-muted/50 px-4 py-3 text-sm leading-relaxed">
+                          {t.concept}
+                        </p>
+                      )}
+                      {genreNames.length > 0 && (
+                        <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          <span>장르</span>
+                          {genreNames.map((g, i) => (
+                            <span
+                              key={`${g}-${i}`}
+                              className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75"
                             >
-                              {r.title}
-                            </a>
-                          ) : (
-                            r.title
-                          )}
-                          {r.note && ` — ${r.note}`}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {attached.length > 0 && (
-                  <ul className="flex flex-col gap-2">
-                    {attached.map((s) => (
+                              {g}
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                      {t.refs.length > 0 && (
+                        <ul className="flex flex-col gap-1 text-sm">
+                          {t.refs.map((r, i) => {
+                            const href = safeUrl(r.url);
+                            return (
+                              <li key={i} className="text-muted-foreground">
+                                {href ? (
+                                  <a
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline decoration-foreground/40 underline-offset-2 hover:decoration-foreground"
+                                  >
+                                    {r.title}
+                                  </a>
+                                ) : (
+                                  r.title
+                                )}
+                                {r.note && ` — ${r.note}`}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {attached.length > 0 && (
+                        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-muted/40">
+                          {attached.map((s) => (
+                            <SongLine
+                              key={s.id}
+                              song={s}
+                              status={labels.get(s.status_id)}
+                            />
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+          </div>
+
+          {/* ---------- 오른쪽: 붙은 곡, 체크리스트 ---------- */}
+          <div className="flex min-w-0 flex-col gap-6">
+            <section className="flex flex-col gap-3">
+              <SectionHeading
+                icon="users"
+                title="이 리드에 붙은 곡"
+                count={songs.length}
+              />
+              {songs.length === 0 ? (
+                <div className="surface p-5">
+                  <p className="text-sm text-muted-foreground">
+                    아직 붙은 곡이 없습니다.
+                  </p>
+                </div>
+              ) : sideSongs.length === 0 ? (
+                <div className="surface p-5">
+                  <p className="text-sm text-muted-foreground">
+                    요청 곡에 연결된 곡만 있습니다.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {wholeLeadSongs.length > 0 && tracks.length > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      특정 요청 곡을 정하지 않은 곡
+                    </p>
+                  )}
+                  <ul className="surface divide-y divide-border/70 overflow-hidden">
+                    {sideSongs.map((s) => (
                       <SongLine
                         key={s.id}
                         song={s}
@@ -281,86 +348,93 @@ async function LeadContent({ params }: { params: Promise<{ id: string }> }) {
                       />
                     ))}
                   </ul>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      )}
+                </>
+              )}
+            </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">
-          이 리드에 붙은 곡 ({songs.length})
-        </h2>
-        {songs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            아직 붙은 곡이 없습니다.
-          </p>
-        ) : (
-          <>
-            {wholeLeadSongs.length > 0 && tracks.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                특정 요청 곡을 정하지 않은 곡
-              </p>
+            {checklist.length > 0 && (
+              <section className="surface flex flex-col gap-3 p-5">
+                <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+                  <Icon
+                    name="checkCircle"
+                    size={17}
+                    className="text-muted-foreground"
+                  />
+                  제출 체크리스트
+                </h2>
+                <ul className="flex flex-col gap-2 text-sm">
+                  {checklist.map((item, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded-md border border-foreground/30"
+                      />
+                      <span className="break-words">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-            <ul className="flex flex-col gap-2">
-              {(tracks.length > 0 ? wholeLeadSongs : songs).map((s) => (
-                <SongLine
-                  key={s.id}
-                  song={s}
-                  status={labels.get(s.status_id)}
-                />
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+          </div>
+        </div>
 
-      {isOwner && (
-        <section className={card}>
-          <h2 className="font-semibold">열람 현황 (어드민만 보임)</h2>
-          {views.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              아직 열람한 사람이 없습니다.
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border text-sm">
-              {views.map((v, i) => (
-                <li
-                  key={i}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
-                >
-                  <span className="font-medium">{v.user_display_name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    처음 {formatDateTime(v.first_viewed_at)} · 마지막{" "}
-                    {formatDateTime(v.last_viewed_at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {isOwner && (
-        <section className={card}>
-          <h2 className="font-semibold">리드 삭제 (어드민)</h2>
-          {songs.length > 0 ? (
-            <p className="text-sm text-muted-foreground">
-              붙은 곡이 있어 삭제할 수 없습니다. 곡의 리드 연결을 먼저
-              해제해야 합니다.
-            </p>
-          ) : (
-            <>
+        {/* ---------- 어드민 전용 ---------- */}
+        {isOwner && (
+          <section className="surface flex flex-col gap-3 p-5">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+              <Icon name="clock" size={17} className="text-muted-foreground" />
+              열람 현황 (어드민만 보임)
+            </h2>
+            {views.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                삭제하면 되돌릴 수 없습니다. 삭제 사실은 활동 로그에 남고, 열람
-                기록은 유지됩니다.
+                아직 열람한 사람이 없습니다.
               </p>
-              <DeleteLeadForm id={lead.id} title={lead.title} />
-            </>
-          )}
-        </section>
-      )}
+            ) : (
+              <ul className="flex flex-col divide-y divide-border/70 text-sm">
+                {views.map((v, i) => (
+                  <li
+                    key={i}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <span className="flex items-center gap-2 font-medium">
+                      <Avatar name={v.user_display_name} size={22} />
+                      {v.user_display_name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      처음 {formatDateTime(v.first_viewed_at)} · 마지막{" "}
+                      {formatDateTime(v.last_viewed_at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {isOwner && (
+          <details className="surface p-5">
+            <summary className="cursor-pointer text-sm font-semibold">
+              리드 삭제 (어드민)
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">
+              {songs.length > 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  붙은 곡이 있어 삭제할 수 없습니다. 곡의 리드 연결을 먼저
+                  해제해야 합니다.
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    삭제하면 되돌릴 수 없습니다. 삭제 사실은 활동 로그에 남고,
+                    열람 기록은 유지됩니다.
+                  </p>
+                  <DeleteLeadForm id={lead.id} title={lead.title} />
+                </>
+              )}
+            </div>
+          </details>
+        )}
+      </div>
     </>
   );
 }
@@ -371,18 +445,12 @@ export default function LeadPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <Link
-        href="/leads"
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← 리드 목록
-      </Link>
+    <main>
       <Suspense
         fallback={
-          <div className="flex flex-col gap-4">
-            <div className="h-24 animate-pulse rounded-xl bg-muted" />
-            <div className="h-48 animate-pulse rounded-xl bg-muted" />
+          <div className="mx-auto flex max-w-5xl flex-col gap-4 px-6 py-8">
+            <div className="h-28 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-48 animate-pulse rounded-2xl bg-muted" />
           </div>
         }
       >
