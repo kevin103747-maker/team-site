@@ -7,6 +7,7 @@ import {
 } from "./agreement-actions";
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
 import { getInactiveIds } from "@/lib/inactive";
+import { Avatar, Icon, StatusPill } from "@/components/ui";
 
 const categories: { value: string; label: string }[] = [
   { value: "share", label: "지분·저작권 배분" },
@@ -45,9 +46,11 @@ type Confirm = {
 type Member = { user_id: string; user_display_name: string };
 
 const primaryBtn =
-  "rounded-md border border-foreground bg-foreground px-3 py-1.5 text-sm text-background hover:opacity-80 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const inputCls =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+const chipCls =
+  "rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75";
 
 function fmt(iso: string): string {
   return new Intl.DateTimeFormat("ko-KR", {
@@ -68,7 +71,9 @@ function AgreementFields({ d }: { d?: Agreement }) {
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted-foreground">분류 *</span>
+        <span className="text-xs font-medium text-muted-foreground">
+          분류 *
+        </span>
         <select
           name="category"
           required
@@ -86,7 +91,9 @@ function AgreementFields({ d }: { d?: Agreement }) {
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted-foreground">제목 *</span>
+        <span className="text-xs font-medium text-muted-foreground">
+          제목 *
+        </span>
         <input
           name="title"
           required
@@ -96,7 +103,9 @@ function AgreementFields({ d }: { d?: Agreement }) {
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted-foreground">합의 내용 *</span>
+        <span className="text-xs font-medium text-muted-foreground">
+          합의 내용 *
+        </span>
         <textarea
           name="body"
           required
@@ -128,8 +137,8 @@ export async function AgreementSection({
 
   if (!isParticipant && !isOwner) {
     return (
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">합의 기록</h2>
+      <section className="surface flex flex-col gap-2 p-5">
+        <h2 className="text-[15px] font-semibold">합의 기록</h2>
         <p className="text-sm text-muted-foreground">
           합의 기록은 이 곡의 참여자만 볼 수 있습니다.
         </p>
@@ -192,14 +201,23 @@ export async function AgreementSection({
   );
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">합의 기록</h2>
-      <p className="text-xs text-muted-foreground">
-        기록은 수정하거나 지울 수 없습니다. 고치려면 새 버전으로 남기고, 이전
-        버전과 그 확인 기록은 이력으로 보존됩니다. 읽음이나 반응만으로는 동의로
-        보지 않으며, &quot;이 내용에 동의합니다&quot; 버튼을 눌러야 기록됩니다.
-        이 내역은 곡 참여자와 어드민만 볼 수 있습니다.
-      </p>
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+          합의 기록
+          {groups.length > 0 && (
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {groups.length}
+            </span>
+          )}
+        </h2>
+        <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+          기록은 수정하거나 지울 수 없습니다. 고치려면 새 버전으로 남기고, 이전
+          버전과 그 확인 기록은 이력으로 보존됩니다. 읽음이나 반응만으로는 동의로
+          보지 않으며, &quot;이 내용에 동의합니다&quot; 버튼을 눌러야 기록됩니다.
+          이 내역은 곡 참여자와 어드민만 볼 수 있습니다.
+        </p>
+      </div>
 
       {agreeRes.error && (
         <p className="text-sm text-red-600 dark:text-red-400">
@@ -208,7 +226,18 @@ export async function AgreementSection({
       )}
 
       {!agreeRes.error && groups.length === 0 && placeholders.length === 0 && (
-        <p className="text-sm text-muted-foreground">등록된 합의 없음</p>
+        <div className="surface flex items-center gap-4 p-5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+            <Icon name="file" size={20} />
+          </span>
+          <div>
+            <p className="text-sm font-semibold">등록된 합의 없음</p>
+            <p className="text-xs text-muted-foreground">
+              지분, 비용, 크레딧 표기처럼 참여자끼리 정해 둘 내용이 생기면 아래
+              &quot;합의 기록 추가&quot;로 남겨 주세요.
+            </p>
+          </div>
+        </div>
       )}
 
       {placeholders.map((h) => (
@@ -221,7 +250,7 @@ export async function AgreementSection({
           withContent={false}
         />
       ))}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-4">
         {groups.map(([gid, versions]) => {
           const latest = versions[0];
           const older = versions.slice(1);
@@ -235,12 +264,18 @@ export async function AgreementSection({
             (m) => !confirmedIds.has(m.user_id)
           );
           const mine = confirmedIds.has(userId);
+          // 활동 중 참여자 중 동의한 사람 수 (진행 막대 표시에만 사용)
+          const doneCount = activeMembers.length - waiting.length;
+          const pct =
+            activeMembers.length > 0
+              ? Math.min(
+                  100,
+                  Math.round((doneCount / activeMembers.length) * 100)
+                )
+              : 0;
 
           return (
-            <li
-              key={gid}
-              className="flex flex-col gap-3 rounded-md border border-border p-3"
-            >
+            <li key={gid} className="surface flex flex-col gap-4 p-5">
               {hiddenOf(gid) && (
                 <HiddenNotice
                   rec={hiddenOf(gid)!}
@@ -250,25 +285,48 @@ export async function AgreementSection({
                   withContent
                 />
               )}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded border border-border px-2 py-0.5 text-xs">
-                  {categoryLabel.get(latest.category) ?? latest.category}
-                </span>
-                <span className="font-medium">{latest.title}</span>
-                <span className="rounded border border-border px-2 py-0.5 text-xs">
-                  버전 {latest.version_no}
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                  <span className={chipCls}>
+                    {categoryLabel.get(latest.category) ?? latest.category}
+                  </span>
+                  <span className="text-base font-semibold">
+                    {latest.title}
+                  </span>
+                  <span className={chipCls}>버전 {latest.version_no}</span>
+                  {activeMembers.length > 0 && (
+                    <StatusPill tone={allDone ? "green" : "orange"}>
+                      {allDone ? "전원 동의" : "동의 대기"}
+                    </StatusPill>
+                  )}
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {latest.created_by_name} · {fmt(latest.created_at)} 기록 ·
+                  작성 당시 참여자: {snapshotNames(latest) || "없음"}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {latest.created_by_name} · {fmt(latest.created_at)} 기록 ·
-                작성 당시 참여자: {snapshotNames(latest) || "없음"}
-              </p>
 
-              <p className="whitespace-pre-wrap break-words text-sm">
+              <p className="whitespace-pre-wrap break-words rounded-xl bg-muted/50 px-4 py-3 text-sm leading-relaxed">
                 {latest.body}
               </p>
 
-              <div className="flex flex-col gap-2 border-t border-border pt-2">
+              <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
+                {activeMembers.length > 0 && (
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                    role="img"
+                    aria-label={`활동 중 참여자 ${activeMembers.length}명 중 ${doneCount}명 동의`}
+                  >
+                    <div
+                      className={
+                        "h-full rounded-full " +
+                        (allDone ? "bg-emerald-500" : "bg-point")
+                      }
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
                 <p className="text-sm">
                   {allDone ? (
                     <span className="font-medium">
@@ -292,11 +350,14 @@ export async function AgreementSection({
                   </p>
                 )}
                 {latestConfirms.length > 0 && (
-                  <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+                  <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
                     {latestConfirms.map((c) => (
-                      <li key={c.user_id}>
-                        {c.user_display_name} · {fmt(c.confirmed_at)} 동의
-                        {!c.in_snapshot && " (작성 이후 참여)"}
+                      <li key={c.user_id} className="flex items-center gap-2">
+                        <Avatar name={c.user_display_name} size={18} />
+                        <span>
+                          {c.user_display_name} · {fmt(c.confirmed_at)} 동의
+                          {!c.in_snapshot && " (작성 이후 참여)"}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -312,20 +373,20 @@ export async function AgreementSection({
                   </InlineAction>
                 )}
                 {isParticipant && mine && (
-                  <p className="text-xs text-muted-foreground">
-                    이 버전에 동의했습니다.
+                  <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Icon name="check" size={13} />이 버전에 동의했습니다.
                   </p>
                 )}
               </div>
 
               {isParticipant && (
                 <details>
-                  <summary className="cursor-pointer text-sm">
+                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
                     새 버전으로 수정
                   </summary>
                   <InlineAction
                     action={reviseAgreementAction}
-                    className="mt-3 flex flex-col gap-3"
+                    className="mt-3 flex flex-col gap-3 rounded-xl bg-muted/60 p-4"
                   >
                     <input type="hidden" name="prev" value={latest.id} />
                     <input type="hidden" name="song" value={songId} />
@@ -348,7 +409,7 @@ export async function AgreementSection({
               )}
               {older.length > 0 && (
                 <details>
-                  <summary className="cursor-pointer text-sm text-muted-foreground">
+                  <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
                     이전 버전 {older.length}개
                   </summary>
                   <ul className="mt-2 flex flex-col gap-3">
@@ -357,7 +418,7 @@ export async function AgreementSection({
                       return (
                         <li
                           key={v.id}
-                          className="flex flex-col gap-2 rounded-md border border-border p-3"
+                          className="flex flex-col gap-2 rounded-xl bg-muted/60 p-4"
                         >
                           <p className="text-xs text-muted-foreground">
                             버전 {v.version_no} · {v.created_by_name} ·{" "}
@@ -368,7 +429,7 @@ export async function AgreementSection({
                             {categoryLabel.get(v.category) ?? v.category} ·{" "}
                             {v.title}
                           </p>
-                          <p className="whitespace-pre-wrap break-words text-sm">
+                          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                             {v.body}
                           </p>
                           <p className="text-xs text-muted-foreground">
@@ -390,13 +451,14 @@ export async function AgreementSection({
       </ul>
 
       {isParticipant ? (
-        <details className="rounded-md border border-border p-3">
-          <summary className="cursor-pointer text-sm font-medium">
+        <details className="surface p-5">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon name="plus" size={16} />
             합의 기록 추가
           </summary>
           <InlineAction
             action={addAgreementAction}
-            className="mt-3 flex flex-col gap-3"
+            className="mt-4 flex flex-col gap-3"
           >
             <input type="hidden" name="song" value={songId} />
             <AgreementFields />
