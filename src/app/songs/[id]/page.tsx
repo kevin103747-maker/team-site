@@ -15,6 +15,15 @@ import { CheckGroup } from "@/components/check-group";
 import { getInactiveIds } from "@/lib/inactive";
 import { InlineAction } from "@/components/inline-action";
 import {
+  Avatar,
+  AvatarStack,
+  Icon,
+  RoleMark,
+  StatusPill,
+  btnSecondary,
+  statusTone,
+} from "@/components/ui";
+import {
   cancelInviteAction,
   inviteAction,
   leaveSongAction,
@@ -55,23 +64,48 @@ type Prof = { id: string; display_name: string; role: string; status: string };
 type Ref = { id: number; title: string; url: string | null; note: string };
 
 const tabs = [
-  { key: "overview", label: "개요" },
-  { key: "members", label: "참여" },
-  { key: "samples", label: "샘플" },
-  { key: "agreements", label: "합의" },
-  { key: "pitches", label: "피칭" },
+  {
+    key: "overview",
+    label: "개요",
+    desc: "곡 소개와 분류, 레퍼런스를 한곳에서 봅니다.",
+  },
+  {
+    key: "members",
+    label: "참여",
+    desc: "누가 어떤 역할로 참여하는지 보고, 참여 요청과 초대를 처리합니다.",
+  },
+  {
+    key: "samples",
+    label: "샘플",
+    desc: "사용한 샘플의 출처를 기록하고, 참여자가 확인합니다.",
+  },
+  {
+    key: "agreements",
+    label: "합의",
+    desc: "지분·비용·크레딧 같은 합의 내용을 기록하고, 참여자가 확인합니다.",
+  },
+  {
+    key: "pitches",
+    label: "피칭",
+    desc: "외부에 제출한 기록과 결과(채택, 불채택 등)를 남깁니다.",
+  },
 ] as const;
 type TabKey = (typeof tabs)[number]["key"];
 
-const card = "flex flex-col gap-4 rounded-xl border border-border bg-card p-5";
+const card = "surface flex flex-col gap-4 p-5";
+const h2Cls = "text-[15px] font-semibold";
 const chip =
-  "rounded border border-border px-2 py-0.5 text-xs text-muted-foreground";
+  "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground/75";
+const pillCls = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium";
 const primaryBtn =
-  "rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const subtleBtn =
-  "rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50";
+  "rounded-xl border border-border px-3.5 py-1.5 text-sm text-foreground/75 hover:bg-muted hover:text-foreground disabled:opacity-50";
 const selectCls =
-  "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
+  "rounded-xl border border-border bg-background px-3 py-1.5 text-sm";
+const inputCls =
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+const subBox = "rounded-xl bg-muted/60 p-3";
 
 async function SongContent({
   params,
@@ -199,6 +233,8 @@ async function SongContent({
 
   const allRoleOptions = activeOrKept(groups.song_role);
   const threadLink = safeUrl(song.thread_url);
+  const statusLabel = labelOf.get(song.status_id) ?? "-";
+  const currentTab = tabs.find((t) => t.key === tab) ?? tabs[0];
 
   // 참여 탭에 표시할 "내가 처리할 것" 개수
   const attention =
@@ -210,7 +246,7 @@ async function SongContent({
   // ---------- 내 참여 (참여 탭) ----------
   const myParticipation = (
     <section className={card}>
-      <h2 className="font-semibold">내 참여</h2>
+      <h2 className={h2Cls}>내 참여</h2>
 
       {!myRow && (
         <InlineAction
@@ -227,7 +263,7 @@ async function SongContent({
             rows={2}
             maxLength={300}
             placeholder="리더에게 남길 말 (선택)"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className={inputCls}
           />
           <div>
             <button type="submit" className={primaryBtn}>
@@ -294,265 +330,417 @@ async function SongContent({
 
   return (
     <>
-      {/* ---------- 헤더 ---------- */}
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{song.title}</h1>
-          <span className={chip}>{labelOf.get(song.status_id) ?? "-"}</span>
-          {vacant && (
-            <span className="rounded border border-border px-2 py-0.5 text-xs">
-              리더 공석
-            </span>
-          )}
-          {myRow?.status === "active" && (
-            <span className="rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-              {isLeader ? "내 곡 · 리더" : "참여 중"}
-            </span>
+      {/* ---------- 머리띠: 제목·상태·사람·탭 ---------- */}
+      <section className="bg-hero">
+        <div className="mx-auto max-w-5xl px-6 pt-6">
+          <Link
+            href="/songs"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <Icon name="arrow" size={14} className="rotate-180" />
+            곡 목록
+          </Link>
+
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold tracking-tight">
+                {song.title}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <StatusPill tone={statusTone(statusLabel)}>
+                  {statusLabel}
+                </StatusPill>
+                {myRow?.status === "active" &&
+                  (isLeader ? (
+                    <RoleMark>내 곡 · 리더</RoleMark>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
+                      <Icon name="check" size={12} />
+                      참여 중
+                    </span>
+                  ))}
+                {myRow?.status === "invited" && (
+                  <span
+                    className={
+                      pillCls + " bg-point font-bold text-point-foreground"
+                    }
+                  >
+                    초대받음
+                  </span>
+                )}
+                {myRow?.status === "requested" && (
+                  <span className={pillCls + " bg-muted text-foreground/75"}>
+                    요청 중
+                  </span>
+                )}
+                {vacant && (
+                  <span className={pillCls + " bg-muted text-foreground/75"}>
+                    리더 공석
+                  </span>
+                )}
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">
+                리더 {vacant ? "공석" : leaderName} · 만든 사람{" "}
+                {song.created_by_name} · {formatDateTime(song.created_at)}
+              </p>
+            </div>
+
+            <div className="flex flex-col items-end gap-3">
+              <AvatarStack
+                names={active.map((m) => m.user_display_name)}
+                size={32}
+              />
+              {(canManage || threadLink) && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  {threadLink && (
+                    <a
+                      href={threadLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={btnSecondary}
+                    >
+                      Discord 스레드 열기 ↗
+                    </a>
+                  )}
+                  {canManage && (
+                    <Link
+                      href={`/songs/${song.id}/edit`}
+                      className={btnSecondary}
+                    >
+                      곡 정보 수정
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 참여 안내 */}
+          {!myRow && (
+            <div className="surface mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-sm">아직 이 곡에 참여하지 않았습니다.</p>
+              <Link href={tabHref("members")} className={primaryBtn}>
+                참여 요청하기
+              </Link>
+            </div>
           )}
           {myRow?.status === "invited" && (
-            <span className="rounded border border-dashed border-foreground/60 px-2 py-0.5 text-xs">
-              초대받음
-            </span>
-          )}
-          {myRow?.status === "requested" && (
-            <span className="rounded border border-dashed border-foreground/60 px-2 py-0.5 text-xs">
-              요청 중
-            </span>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          리더 {vacant ? "공석" : leaderName} · 만든 사람 {song.created_by_name}{" "}
-          · {formatDateTime(song.created_at)}
-        </p>
-        {(canManage || threadLink) && (
-          <div className="flex flex-wrap gap-2">
-            {threadLink && (
-              <a
-                href={threadLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={subtleBtn}
-              >
-                Discord 스레드 열기 ↗
-              </a>
-            )}
-            {canManage && (
-              <Link href={`/songs/${song.id}/edit`} className={subtleBtn}>
-                곡 정보 수정
+            <div className="surface mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-sm">이 곡에 초대받았습니다.</p>
+              <Link href={tabHref("members")} className={primaryBtn}>
+                응답하러 가기
               </Link>
-            )}
+            </div>
+          )}
+
+          {/* 탭 */}
+          <nav
+            className="-ml-4 mt-6 flex gap-1 overflow-x-auto"
+            aria-label="곡 상세 탭"
+          >
+            {tabs.map((t) => {
+              const on = t.key === tab;
+              return (
+                <Link
+                  key={t.key}
+                  href={tabHref(t.key)}
+                  scroll={false}
+                  aria-current={on ? "page" : undefined}
+                  className={
+                    "relative shrink-0 px-4 py-3 text-sm " +
+                    (on
+                      ? "font-semibold text-foreground after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:rounded-full after:bg-point"
+                      : "text-muted-foreground hover:text-foreground")
+                  }
+                >
+                  {t.label}
+                  {t.key === "members" && attention > 0 && (
+                    <span className="ml-1.5 rounded-full bg-point px-1.5 py-0.5 text-xs font-semibold text-point-foreground">
+                      {attention}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
+
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-8">
+        <p className="text-sm text-muted-foreground">{currentTab.desc}</p>
+
+        {/* ---------- 개요 ---------- */}
+        {tab === "overview" && (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <Suspense
+                fallback={
+                  <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+                }
+              >
+                <LeadSection songId={song.id} canManage={canManage} />
+              </Suspense>
+
+              <section className={card}>
+                <h2 className={h2Cls}>소개</h2>
+                {song.description ? (
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                    {song.description}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    아직 설명이 없습니다.
+                  </p>
+                )}
+              </section>
+
+              <section className={card}>
+                <h2 className={h2Cls}>레퍼런스</h2>
+                {refs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    등록된 레퍼런스가 없습니다.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border/70 text-sm">
+                    {refs.map((r) => {
+                      const link = safeUrl(r.url);
+                      return (
+                        <li
+                          key={r.id}
+                          className="flex flex-wrap items-baseline gap-x-2 py-2.5 first:pt-0 last:pb-0"
+                        >
+                          {link ? (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium underline underline-offset-2"
+                            >
+                              {r.title} ↗
+                            </a>
+                          ) : (
+                            <span className="font-medium">{r.title}</span>
+                          )}
+                          {r.note && (
+                            <span className="text-muted-foreground">
+                              {r.note}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            </div>
+
+            <aside className="flex min-w-0 flex-col gap-6">
+              <section className={card}>
+                <h2 className={h2Cls}>분류</h2>
+                <div className="flex flex-col gap-1.5 text-sm">
+                  <span className="text-xs text-muted-foreground">장르</span>
+                  {genreIds.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {genreIds.map((g) => (
+                        <span key={g} className={chip}>
+                          {labelOf.get(g) ?? "?"}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span>미정</span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5 text-sm">
+                  <span className="text-xs text-muted-foreground">
+                    구하는 역할
+                  </span>
+                  {seekingIds.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {seekingIds.map((g) => (
+                        <span
+                          key={g}
+                          className="rounded-full bg-point/15 px-2.5 py-0.5 text-xs font-semibold text-point-text"
+                        >
+                          {labelOf.get(g) ?? "?"}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span>없음</span>
+                  )}
+                </div>
+              </section>
+
+              <section className={card}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className={h2Cls}>참여자 ({active.length}명)</h2>
+                  <Link
+                    href={tabHref("members")}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    참여 탭에서 보기
+                  </Link>
+                </div>
+                {active.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    아직 참여 중인 사람이 없습니다.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {active.map((m) => (
+                      <li key={m.id} className="flex items-center gap-2.5">
+                        <Avatar name={m.user_display_name} size={30} />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-sm font-medium">
+                            {m.user_display_name}
+                            {m.user_id === song.leader_id && (
+                              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                                리더
+                              </span>
+                            )}
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            {roleText(m.id)}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </aside>
           </div>
         )}
-      </header>
 
-      {/* ---------- 참여 안내 배너 ---------- */}
-      {!myRow && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-foreground/40 p-4">
-          <p className="text-sm">아직 이 곡에 참여하지 않았습니다.</p>
-          <Link href={tabHref("members")} className={primaryBtn}>
-            참여 요청하기
-          </Link>
-        </div>
-      )}
-      {myRow?.status === "invited" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-foreground/40 p-4">
-          <p className="text-sm">이 곡에 초대받았습니다.</p>
-          <Link href={tabHref("members")} className={primaryBtn}>
-            응답하러 가기
-          </Link>
-        </div>
-      )}
+        {/* ---------- 참여 ---------- */}
+        {tab === "members" && (
+          <div className="flex max-w-3xl flex-col gap-6">
+            {myRow?.status !== "active" && myParticipation}
 
-      {/* ---------- 탭 ---------- */}
-      <nav
-        className="-mb-2 flex gap-1 overflow-x-auto border-b border-border"
-        aria-label="곡 상세 탭"
-      >
-        {tabs.map((t) => {
-          const on = t.key === tab;
-          return (
-            <Link
-              key={t.key}
-              href={tabHref(t.key)}
-              scroll={false}
-              aria-current={on ? "page" : undefined}
-              className={
-                "-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm transition-colors " +
-                (on
-                  ? "border-accent font-semibold text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground")
-              }
-            >
-              {t.label}
-              {t.key === "members" && attention > 0 && (
-                <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">
-                  {attention}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* ---------- 개요 ---------- */}
-      {tab === "overview" && (
-        <>
-          <Suspense
-            fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}
-          >
-            <LeadSection songId={song.id} canManage={canManage} />
-          </Suspense>
-
-          <section className={card}>
-            <h2 className="font-semibold">소개</h2>
-            {song.description ? (
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                {song.description}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                아직 설명이 없습니다.
-              </p>
-            )}
-          </section>
-
-          <section className={card}>
-            <h2 className="font-semibold">분류</h2>
-            <div className="flex flex-col gap-1.5 text-sm">
-              <span className="text-muted-foreground">장르</span>
-              {genreIds.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {genreIds.map((g) => (
-                    <span key={g} className={chip}>
-                      {labelOf.get(g) ?? "?"}
-                    </span>
-                  ))}
-                </div>
+            <section className={card}>
+              <h2 className={h2Cls}>참여자 ({active.length}명)</h2>
+              {active.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  현재 참여 중인 사람이 없습니다.
+                </p>
               ) : (
-                <span>미정</span>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5 text-sm">
-              <span className="text-muted-foreground">구하는 역할</span>
-              {seekingIds.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {seekingIds.map((g) => (
-                    <span
-                      key={g}
-                      className="rounded border border-foreground/50 px-2 py-0.5 text-xs font-medium"
-                    >
-                      {labelOf.get(g) ?? "?"}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <span>없음</span>
-              )}
-            </div>
-          </section>
-
-          <section className={card}>
-            <h2 className="font-semibold">레퍼런스</h2>
-            {refs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                등록된 레퍼런스가 없습니다.
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-border text-sm">
-                {refs.map((r) => {
-                  const link = safeUrl(r.url);
-                  return (
-                    <li
-                      key={r.id}
-                      className="flex flex-wrap items-baseline gap-x-2 py-2 first:pt-0 last:pb-0"
-                    >
-                      {link ? (
-                        <a
-                          href={link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium underline"
-                        >
-                          {r.title} ↗
-                        </a>
-                      ) : (
-                        <span className="font-medium">{r.title}</span>
-                      )}
-                      {r.note && (
-                        <span className="text-muted-foreground">{r.note}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </>
-      )}
-
-      {/* ---------- 참여 ---------- */}
-      {tab === "members" && (
-        <>
-          {myRow?.status !== "active" && myParticipation}
-
-          <section className={card}>
-            <h2 className="font-semibold">참여자 ({active.length}명)</h2>
-            {active.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                현재 참여 중인 사람이 없습니다.
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-border">
-                {active.map((m) => {
-                  const isMe = m.user_id === userId;
-                  const isThisLeader = m.user_id === song.leader_id;
-                  return (
-                    <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className="font-medium">{m.user_display_name}</span>
-                        {isThisLeader && (
-                          <span className="rounded border border-border px-2 py-0.5 text-xs">
-                            리더
-                          </span>
-                        )}
-                        <span className="text-muted-foreground">
-                          {roleText(m.id)}
-                        </span>
-                        {m.joined_at && (
-                          <span className="text-xs text-muted-foreground">
-                            {formatDateTime(m.joined_at)} 참여
-                          </span>
-                        )}
-                      </div>
-
-                      {isMe && (
-                        <details className="text-sm">
-                          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                            내 역할 수정
-                          </summary>
-                          <InlineAction
-                            action={setMyRolesAction}
-                            className="mt-3 flex flex-col gap-3"
-                          >
-                            <input type="hidden" name="member" value={m.id} />
-                            <CheckGroup
-                              name="roles"
-                              options={activeOrKept(
-                                groups.song_role,
-                                roleIdsOf(m.id)
-                              )}
-                              checked={roleIdsOf(m.id).map(String)}
-                            />
-                            <div>
-                              <button type="submit" className={subtleBtn}>
-                                내 역할 저장
-                              </button>
+                <ul className="flex flex-col divide-y divide-border/70">
+                  {active.map((m) => {
+                    const isMe = m.user_id === userId;
+                    const isThisLeader = m.user_id === song.leader_id;
+                    return (
+                      <li
+                        key={m.id}
+                        className="flex flex-col gap-2 py-3.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Avatar name={m.user_display_name} size={36} />
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+                              <span className="font-semibold">
+                                {m.user_display_name}
+                              </span>
+                              {isThisLeader && <RoleMark>리더</RoleMark>}
+                              <span className="text-muted-foreground">
+                                {roleText(m.id)}
+                              </span>
                             </div>
-                          </InlineAction>
-                        </details>
-                      )}
+                            {m.joined_at && (
+                              <span className="text-xs text-muted-foreground">
+                                {formatDateTime(m.joined_at)} 참여
+                              </span>
+                            )}
+                          </div>
+                        </div>
 
-                      {isOwner && !isThisLeader && (
+                        {(isMe || (isOwner && !isThisLeader)) && (
+                          <div className="flex flex-col gap-2 pl-12">
+                            {isMe && (
+                              <details className="text-sm">
+                                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                                  내 역할 수정
+                                </summary>
+                                <InlineAction
+                                  action={setMyRolesAction}
+                                  className="mt-3 flex flex-col gap-3"
+                                >
+                                  <input
+                                    type="hidden"
+                                    name="member"
+                                    value={m.id}
+                                  />
+                                  <CheckGroup
+                                    name="roles"
+                                    options={activeOrKept(
+                                      groups.song_role,
+                                      roleIdsOf(m.id)
+                                    )}
+                                    checked={roleIdsOf(m.id).map(String)}
+                                  />
+                                  <div>
+                                    <button type="submit" className={subtleBtn}>
+                                      내 역할 저장
+                                    </button>
+                                  </div>
+                                </InlineAction>
+                              </details>
+                            )}
+
+                            {isOwner && !isThisLeader && (
+                              <details className="text-sm">
+                                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                                  관리 (어드민)
+                                </summary>
+                                <div className="mt-2">
+                                  <InlineAction action={removeParticipantAction}>
+                                    <input
+                                      type="hidden"
+                                      name="member"
+                                      value={m.id}
+                                    />
+                                    <button type="submit" className={subtleBtn}>
+                                      참여자 제거 (어드민)
+                                    </button>
+                                  </InlineAction>
+                                </div>
+                              </details>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            {inactiveParticipants.length > 0 && (
+              <section className={card}>
+                <h2 className={h2Cls}>
+                  비활성 참여자 ({inactiveParticipants.length}명)
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  활동을 쉬고 있는 멤버입니다. 참여 기록은 그대로 남고,
+                  합의·샘플 확인 대상에서는 제외됩니다. 다시 활동하면 자동으로
+                  돌아옵니다.
+                </p>
+                <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+                  {inactiveParticipants.map((m) => (
+                    <li
+                      key={m.id}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <span>{m.user_display_name}</span>
+                      {m.user_id === song.leader_id && (
+                        <span
+                          className={pillCls + " bg-muted text-foreground/75"}
+                        >
+                          리더 공석
+                        </span>
+                      )}
+                      <span>{roleText(m.id)}</span>
+                      {isOwner && m.user_id !== song.leader_id && (
                         <InlineAction action={removeParticipantAction}>
                           <input type="hidden" name="member" value={m.id} />
                           <button type="submit" className={subtleBtn}>
@@ -561,252 +749,226 @@ async function SongContent({
                         </InlineAction>
                       )}
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+              </section>
             )}
-          </section>
 
-          {inactiveParticipants.length > 0 && (
-            <section className={card}>
-              <h2 className="font-semibold">
-                비활성 참여자 ({inactiveParticipants.length}명)
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                활동을 쉬고 있는 멤버입니다. 참여 기록은 그대로 남고, 합의·샘플
-                확인 대상에서는 제외됩니다. 다시 활동하면 자동으로 돌아옵니다.
-              </p>
-              <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
-                {inactiveParticipants.map((m) => (
-                  <li key={m.id} className="flex flex-wrap items-center gap-2">
-                    <span>{m.user_display_name}</span>
-                    {m.user_id === song.leader_id && (
-                      <span className="rounded border border-border px-2 py-0.5 text-xs">
-                        리더 공석
-                      </span>
-                    )}
-                    <span>{roleText(m.id)}</span>
-                    {isOwner && m.user_id !== song.leader_id && (
-                      <InlineAction action={removeParticipantAction}>
-                        <input type="hidden" name="member" value={m.id} />
-                        <button type="submit" className={subtleBtn}>
-                          참여자 제거 (어드민)
-                        </button>
-                      </InlineAction>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+            {myRow?.status === "active" && myParticipation}
 
-          {myRow?.status === "active" && myParticipation}
+            {canManage && (
+              <section className={card}>
+                <h2 className={h2Cls}>
+                  리더 관리 {isOwner && !isLeader && "(어드민 권한)"}
+                </h2>
 
-          {canManage && (
-            <section className={card}>
-              <h2 className="font-semibold">
-                리더 관리 {isOwner && !isLeader && "(어드민 권한)"}
-              </h2>
-
-              <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">
-                  참여 요청 ({requests.length})
-                </h3>
-                {requests.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    대기 중인 요청이 없습니다.
-                  </p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {requests.map((m) => (
-                      <li
-                        key={m.id}
-                        className="rounded-lg border border-border p-3"
-                      >
-                        <InlineAction
-                          action={respondRequestAction}
-                          className="flex flex-col gap-2"
-                        >
-                          <input type="hidden" name="member" value={m.id} />
-                          <p className="text-sm">
-                            <span className="font-medium">
-                              {m.user_display_name}
-                            </span>{" "}
-                            · 희망 역할: {roleText(m.id)} ·{" "}
-                            {formatDateTime(m.created_at)}
-                          </p>
-                          {m.request_message && (
-                            <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                              {m.request_message}
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">
+                    참여 요청 ({requests.length})
+                  </h3>
+                  {requests.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      대기 중인 요청이 없습니다.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {requests.map((m) => (
+                        <li key={m.id} className={subBox}>
+                          <InlineAction
+                            action={respondRequestAction}
+                            className="flex flex-col gap-2"
+                          >
+                            <input type="hidden" name="member" value={m.id} />
+                            <p className="text-sm">
+                              <span className="font-medium">
+                                {m.user_display_name}
+                              </span>{" "}
+                              · 희망 역할: {roleText(m.id)} ·{" "}
+                              {formatDateTime(m.created_at)}
                             </p>
-                          )}
-                          <div className="flex gap-2">
-                            <button
-                              type="submit"
-                              name="approve"
-                              value="1"
-                              className={primaryBtn}
-                            >
-                              승인
-                            </button>
-                            <button
-                              type="submit"
-                              name="approve"
-                              value="0"
-                              className={subtleBtn}
-                            >
-                              거절
-                            </button>
-                          </div>
-                        </InlineAction>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+                            {m.request_message && (
+                              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                                {m.request_message}
+                              </p>
+                            )}
+                            <div className="flex gap-2">
+                              <button
+                                type="submit"
+                                name="approve"
+                                value="1"
+                                className={primaryBtn}
+                              >
+                                승인
+                              </button>
+                              <button
+                                type="submit"
+                                name="approve"
+                                value="0"
+                                className={subtleBtn}
+                              >
+                                거절
+                              </button>
+                            </div>
+                          </InlineAction>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
 
-              <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">
-                  보낸 초대 ({invites.length})
-                </h3>
-                {invites.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    응답 대기 중인 초대가 없습니다.
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">
+                    보낸 초대 ({invites.length})
+                  </h3>
+                  {invites.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      응답 대기 중인 초대가 없습니다.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {invites.map((m) => (
+                        <li key={m.id} className={subBox}>
+                          <InlineAction
+                            action={cancelInviteAction}
+                            className="flex flex-wrap items-center gap-3"
+                          >
+                            <input type="hidden" name="member" value={m.id} />
+                            <span className="text-sm">
+                              {m.user_display_name} ·{" "}
+                              {formatDateTime(m.created_at)} 초대
+                            </span>
+                            <button type="submit" className={subtleBtn}>
+                              초대 취소
+                            </button>
+                          </InlineAction>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">멤버 초대</h3>
+                  <InlineAction
+                    action={inviteAction}
+                    className="flex flex-wrap items-center gap-2"
+                  >
+                    <input type="hidden" name="song" value={song.id} />
+                    <select
+                      name="target"
+                      required
+                      defaultValue=""
+                      className={selectCls}
+                    >
+                      <option value="" disabled>
+                        초대할 멤버 선택
+                      </option>
+                      {inviteCandidates.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.display_name}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" className={primaryBtn}>
+                      초대하기
+                    </button>
+                  </InlineAction>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-medium">리더 넘기기</h3>
+                  <p className="text-xs text-muted-foreground">
+                    리더를 넘기면 이 곡의 참여 요청 승인, 초대, 곡 정보 수정
+                    권한이 새 리더에게 넘어갑니다.
                   </p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {invites.map((m) => (
-                      <li
-                        key={m.id}
-                        className="rounded-lg border border-border p-3"
-                      >
-                        <InlineAction
-                          action={cancelInviteAction}
-                          className="flex flex-wrap items-center gap-3"
-                        >
-                          <input type="hidden" name="member" value={m.id} />
-                          <span className="text-sm">
-                            {m.user_display_name} ·{" "}
-                            {formatDateTime(m.created_at)} 초대
-                          </span>
-                          <button type="submit" className={subtleBtn}>
-                            초대 취소
-                          </button>
-                        </InlineAction>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">멤버 초대</h3>
-                <InlineAction
-                  action={inviteAction}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <input type="hidden" name="song" value={song.id} />
-                  <select
-                    name="target"
-                    required
-                    defaultValue=""
-                    className={selectCls}
+                  <InlineAction
+                    action={transferLeaderAction}
+                    className="flex flex-wrap items-center gap-2"
                   >
-                    <option value="" disabled>
-                      초대할 멤버 선택
-                    </option>
-                    {inviteCandidates.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.display_name}
+                    <input type="hidden" name="song" value={song.id} />
+                    <select
+                      name="target"
+                      required
+                      defaultValue=""
+                      className={selectCls}
+                    >
+                      <option value="" disabled>
+                        새 리더 선택 (현재 참여자)
                       </option>
-                    ))}
-                  </select>
-                  <button type="submit" className={primaryBtn}>
-                    초대하기
-                  </button>
-                </InlineAction>
-              </div>
+                      {transferCandidates.map((m) => (
+                        <option key={m.user_id} value={m.user_id}>
+                          {m.user_display_name}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" className={subtleBtn}>
+                      리더 변경
+                    </button>
+                  </InlineAction>
+                </div>
+              </section>
+            )}
 
-              <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">리더 넘기기</h3>
+            {past.length > 0 && (
+              <section className={card}>
+                <h2 className={h2Cls}>지난 참여 이력</h2>
                 <p className="text-xs text-muted-foreground">
-                  리더를 넘기면 이 곡의 참여 요청 승인, 초대, 곡 정보 수정
-                  권한이 새 리더에게 넘어갑니다.
+                  볼 수 있는 사람은 본인, 곡 리더, 어드민뿐입니다.
                 </p>
-                <InlineAction
-                  action={transferLeaderAction}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <input type="hidden" name="song" value={song.id} />
-                  <select
-                    name="target"
-                    required
-                    defaultValue=""
-                    className={selectCls}
-                  >
-                    <option value="" disabled>
-                      새 리더 선택 (현재 참여자)
-                    </option>
-                    {transferCandidates.map((m) => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {m.user_display_name}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" className={subtleBtn}>
-                    리더 변경
-                  </button>
-                </InlineAction>
-              </div>
-            </section>
-          )}
+                <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  {past.map((m) => (
+                    <li key={m.id}>
+                      {m.user_display_name} ·{" "}
+                      {memberStatusLabel[m.status] ?? m.status}
+                      {m.joined_at && ` · ${formatDateTime(m.joined_at)} 참여`}
+                      {m.ended_at && ` · ${formatDateTime(m.ended_at)} 종료`}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
 
-          {past.length > 0 && (
-            <section className={card}>
-              <h2 className="font-semibold">지난 참여 이력</h2>
-              <p className="text-xs text-muted-foreground">
-                볼 수 있는 사람은 본인, 곡 리더, 어드민뿐입니다.
-              </p>
-              <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-                {past.map((m) => (
-                  <li key={m.id}>
-                    {m.user_display_name} ·{" "}
-                    {memberStatusLabel[m.status] ?? m.status}
-                    {m.joined_at && ` · ${formatDateTime(m.joined_at)} 참여`}
-                    {m.ended_at && ` · ${formatDateTime(m.ended_at)} 종료`}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+        {/* ---------- 샘플 ---------- */}
+        {tab === "samples" && (
+          <div className="max-w-3xl">
+            <Suspense
+              fallback={
+                <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+              }
+            >
+              <SampleSection songId={song.id} userId={userId} />
+            </Suspense>
+          </div>
+        )}
 
-      {/* ---------- 샘플 ---------- */}
-      {tab === "samples" && (
-        <Suspense
-          fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}
-        >
-          <SampleSection songId={song.id} userId={userId} />
-        </Suspense>
-      )}
+        {/* ---------- 합의 ---------- */}
+        {tab === "agreements" && (
+          <div className="max-w-3xl">
+            <Suspense
+              fallback={
+                <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+              }
+            >
+              <AgreementSection songId={song.id} userId={userId} />
+            </Suspense>
+          </div>
+        )}
 
-      {/* ---------- 합의 ---------- */}
-      {tab === "agreements" && (
-        <Suspense
-          fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}
-        >
-          <AgreementSection songId={song.id} userId={userId} />
-        </Suspense>
-      )}
-      {/* ---------- 피칭 ---------- */}
-      {tab === "pitches" && (
-        <Suspense
-          fallback={<div className="h-40 animate-pulse rounded-xl bg-muted" />}
-        >
-          <PitchSection songId={song.id} userId={userId} />
-        </Suspense>
-      )}
+        {/* ---------- 피칭 ---------- */}
+        {tab === "pitches" && (
+          <div className="max-w-3xl">
+            <Suspense
+              fallback={
+                <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+              }
+            >
+              <PitchSection songId={song.id} userId={userId} />
+            </Suspense>
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -819,14 +981,21 @@ export default function SongDetailPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
+    <main>
       <Suspense
         fallback={
-          <div className="flex flex-col gap-4">
-            <div className="h-10 w-72 animate-pulse rounded-md bg-muted" />
-            <div className="h-10 animate-pulse rounded-md bg-muted" />
-            <div className="h-40 animate-pulse rounded-xl bg-muted" />
-          </div>
+          <>
+            <div className="bg-hero">
+              <div className="mx-auto max-w-5xl px-6 pb-10 pt-6">
+                <div className="h-4 w-16 animate-pulse rounded bg-card/60" />
+                <div className="mt-4 h-9 w-72 animate-pulse rounded-lg bg-card/60" />
+                <div className="mt-4 h-5 w-48 animate-pulse rounded bg-card/60" />
+              </div>
+            </div>
+            <div className="mx-auto max-w-5xl px-6 py-8">
+              <div className="h-48 animate-pulse rounded-2xl bg-muted" />
+            </div>
+          </>
         }
       >
         <SongContent params={params} searchParams={searchParams} />
