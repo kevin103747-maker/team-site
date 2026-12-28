@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckGroup } from "@/components/check-group";
+import { FieldRow } from "@/components/field-row";
 import { LeadPicker, type LeadChoice } from "@/components/lead-picker";
 import { Icon, btnPrimary } from "@/components/ui";
 import type { SongFormState } from "@/lib/song-form";
@@ -26,6 +27,18 @@ const cardCls = "surface flex flex-col gap-5 p-5";
 const labelCls = "flex flex-col gap-1.5 text-sm font-medium";
 const hintCls = "text-xs font-normal text-muted-foreground";
 const MAX_REFS = 5;
+
+// 선택한 번호들을 이름으로 바꿔 "발라드, R&B"처럼 보여 줍니다.
+function labelsOf(opts: Opt[], ids: string[]): string {
+  return ids
+    .map((id) => opts.find((o) => String(o.id) === id)?.label)
+    .filter((x): x is string => !!x)
+    .join(", ");
+}
+
+function flat(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
 
 export function SongForm({
   action,
@@ -60,7 +73,7 @@ export function SongForm({
     Math.max(1, Math.min(MAX_REFS, initial.references.length))
   );
 
-  // 수정 화면(곡 번호가 있음)은 전부 펼쳐 보여 주고, 새 곡 화면은 접어 둡니다.
+  // 수정 화면(곡 번호가 있음)은 전부 펼쳐 보여 주고, 새 곡 화면은 줄로 접어 둡니다.
   const isEdit = !!initial.songId;
 
   // 오류 후에는 방금 입력한 값을 그대로 보여주고, 처음에는 초기값을 보여줍니다.
@@ -70,141 +83,143 @@ export function SongForm({
   const many = (name: string, fallback: string[]) =>
     v ? (v[name] ?? []) : fallback;
 
-  // 접혀 있어도 폼과 함께 전송되는 칸들(상태·설명·장르·역할·레퍼런스·스레드)
-  const detailFields = (
-    <div className="flex flex-col gap-6">
-      <label className={labelCls}>
-        상태
-        <select
-          name="status"
-          defaultValue={one("status", initial.statusId)}
-          className={inputCls}
-        >
-          {statuses.map((o) => (
-            <option key={o.id} value={String(o.id)}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
+  // ---------- 입력칸 (새 곡·수정 화면 공통) ----------
+  const statusSelect = (
+    <select
+      name="status"
+      aria-label="상태"
+      defaultValue={one("status", initial.statusId)}
+      className={inputCls}
+    >
+      {statuses.map((o) => (
+        <option key={o.id} value={String(o.id)}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
 
-      <label className={labelCls}>
-        <span>
-          설명{" "}
-          <span className={hintCls}>분위기, 방향, 현재 진행 상황 등</span>
-        </span>
-        <textarea
-          name="description"
-          rows={4}
-          maxLength={2000}
-          defaultValue={one("description", initial.description)}
-          className={inputCls}
-        />
-      </label>
+  const descInput = (
+    <textarea
+      name="description"
+      rows={4}
+      maxLength={2000}
+      aria-label="설명"
+      placeholder="분위기, 방향, 현재 진행 상황 등"
+      defaultValue={one("description", initial.description)}
+      className={inputCls}
+    />
+  );
 
-      <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">
-          장르 <span className={hintCls}>최대 5개</span>
-        </span>
-        <CheckGroup
-          name="genres"
-          options={genres}
-          checked={many("genres", initial.genreIds)}
-        />
+  const genresInput = (
+    <CheckGroup
+      name="genres"
+      options={genres}
+      checked={many("genres", initial.genreIds)}
+    />
+  );
+
+  const seekingInput = (
+    <CheckGroup
+      name="seeking"
+      options={seekingRoles}
+      checked={many("seeking", initial.seekingIds)}
+    />
+  );
+
+  const rolesInput = myRoles ? (
+    <CheckGroup name="roles" options={myRoles} checked={many("roles", [])} />
+  ) : null;
+
+  const refsInput = (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: refCount }, (_, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-3">
+            <input
+              name={`ref_title_${i}`}
+              placeholder="제목 - 아티스트"
+              aria-label={`레퍼런스 ${i + 1} 제목`}
+              defaultValue={one(
+                `ref_title_${i}`,
+                initial.references[i]?.title ?? ""
+              )}
+              className={inputCls}
+            />
+            <input
+              name={`ref_url_${i}`}
+              placeholder="링크 (https://...)"
+              aria-label={`레퍼런스 ${i + 1} 링크`}
+              defaultValue={one(
+                `ref_url_${i}`,
+                initial.references[i]?.url ?? ""
+              )}
+              className={inputCls}
+            />
+            <input
+              name={`ref_note_${i}`}
+              placeholder="메모 (예: 드럼 느낌)"
+              aria-label={`레퍼런스 ${i + 1} 메모`}
+              defaultValue={one(
+                `ref_note_${i}`,
+                initial.references[i]?.note ?? ""
+              )}
+              className={inputCls}
+            />
+          </div>
+        ))}
       </div>
-
-      <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">
-          구하는 역할{" "}
-          <span className={hintCls}>
-            홈과 곡 목록에서 역할이 맞는 멤버에게 먼저 보입니다
-          </span>
-        </span>
-        <CheckGroup
-          name="seeking"
-          options={seekingRoles}
-          checked={many("seeking", initial.seekingIds)}
-        />
-      </div>
-
-      {myRoles && (
-        <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">
-            내가 맡을 역할 <span className={hintCls}>복수 선택 가능</span>
-          </span>
-          <CheckGroup
-            name="roles"
-            options={myRoles}
-            checked={many("roles", [])}
-          />
+      {refCount < MAX_REFS && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setRefCount((n) => Math.min(MAX_REFS, n + 1))}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-foreground/25 px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            <Icon name="plus" size={14} />
+            레퍼런스 추가
+          </button>
         </div>
       )}
+    </div>
+  );
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium">레퍼런스 곡</span>
-          <span className={hintCls}>최대 5개, 제목만 필수입니다.</span>
-        </div>
+  const threadInput = (
+    <input
+      name="thread_url"
+      aria-label="Discord 스레드 링크"
+      placeholder="https://discord.com/channels/..."
+      defaultValue={one("thread_url", initial.threadUrl)}
+      className={inputCls}
+    />
+  );
 
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: refCount }, (_, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-3">
-              <input
-                name={`ref_title_${i}`}
-                placeholder="제목 - 아티스트"
-                defaultValue={one(
-                  `ref_title_${i}`,
-                  initial.references[i]?.title ?? ""
-                )}
-                className={inputCls}
-              />
-              <input
-                name={`ref_url_${i}`}
-                placeholder="링크 (https://...)"
-                defaultValue={one(
-                  `ref_url_${i}`,
-                  initial.references[i]?.url ?? ""
-                )}
-                className={inputCls}
-              />
-              <input
-                name={`ref_note_${i}`}
-                placeholder="메모 (예: 드럼 느낌)"
-                defaultValue={one(
-                  `ref_note_${i}`,
-                  initial.references[i]?.note ?? ""
-                )}
-                className={inputCls}
-              />
-            </div>
-          ))}
-        </div>
+  // ---------- 줄 요약 (처음 값) ----------
+  const initGenres = labelsOf(genres, many("genres", initial.genreIds));
+  const initSeeking = labelsOf(
+    seekingRoles,
+    many("seeking", initial.seekingIds)
+  );
+  const initRoles = myRoles ? labelsOf(myRoles, many("roles", [])) : "";
+  const initDesc = flat(one("description", initial.description));
+  const initRefs = Array.from({ length: MAX_REFS }, (_, i) =>
+    flat(one(`ref_title_${i}`, initial.references[i]?.title ?? ""))
+  )
+    .filter(Boolean)
+    .join(", ");
+  const initThread = one("thread_url", initial.threadUrl).trim();
 
-        {refCount < MAX_REFS && (
-          <div>
-            <button
-              type="button"
-              onClick={() => setRefCount((n) => Math.min(MAX_REFS, n + 1))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-foreground/25 px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              <Icon name="plus" size={14} />
-              레퍼런스 추가
-            </button>
-          </div>
-        )}
-      </div>
+  // 오류가 났을 때, 값이 들어 있는 줄은 펼쳐서 원인을 볼 수 있게 합니다.
+  const openIf = (summary: string) => !!state.error && summary !== "";
 
-      <label className={labelCls}>
-        <span>
-          Discord 스레드 링크 <span className={hintCls}>선택</span>
-        </span>
-        <input
-          name="thread_url"
-          placeholder="https://discord.com/channels/..."
-          defaultValue={one("thread_url", initial.threadUrl)}
-          className={inputCls}
-        />
-      </label>
+  // ---------- 수정 화면용: 제목이 붙은 블록 ----------
+  const block = (title: string, hint: string | undefined, body: ReactNode) => (
+    <div className="flex flex-col gap-2 text-sm">
+      <span className="font-medium">
+        {title}
+        {hint && <span className={hintCls}> {hint}</span>}
+      </span>
+      {body}
     </div>
   );
 
@@ -249,26 +264,111 @@ export function SongForm({
       {isEdit ? (
         <section className={cardCls}>
           <h2 className="text-[15px] font-semibold">곡 정보</h2>
-          {detailFields}
+          {block("상태", undefined, statusSelect)}
+          {block("설명", undefined, descInput)}
+          {block("장르", "최대 5개", genresInput)}
+          {block(
+            "구하는 역할",
+            "홈과 곡 목록에서 역할이 맞는 멤버에게 먼저 보입니다",
+            seekingInput
+          )}
+          {rolesInput && block("내가 맡을 역할", "복수 선택 가능", rolesInput)}
+          {block("레퍼런스 곡", "최대 5개, 제목만 필수입니다.", refsInput)}
+          {block("Discord 스레드 링크", "선택", threadInput)}
         </section>
       ) : (
-        <details open={!!state.error} className="surface group">
-          <summary className="flex cursor-pointer list-none items-start gap-3 p-5 [&::-webkit-details-marker]:hidden">
-            <Icon
-              name="arrow"
-              size={16}
-              className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
-            />
-            <span className="flex flex-col gap-1">
-              <span className="text-[15px] font-semibold">더 적기</span>
-              <span className={hintCls}>
-                상태, 설명, 장르, 구하는 역할, 레퍼런스, 스레드 링크. 안 적어도
-                곡을 만들 수 있고, 만든 뒤에 곡 화면에서 언제든 채울 수 있어요.
-              </span>
-            </span>
-          </summary>
-          <div className="border-t border-border/70 p-5">{detailFields}</div>
-        </details>
+        <section className="surface overflow-hidden">
+          <div className="flex flex-col gap-1 border-b border-border/70 px-5 py-4">
+            <h2 className="text-[15px] font-semibold">더 알려주기</h2>
+            <p className={hintCls}>
+              전부 선택이에요. 적고 싶은 줄만 눌러서 적어요. 안 적어도 곡을 만들
+              수 있고, 만든 뒤에 곡 화면에서 채워도 돼요.
+            </p>
+          </div>
+
+          {/* 상태는 기본값으로 함께 전송됩니다. 만든 뒤 수정 화면에서 바꿀 수 있어요 */}
+          <input
+            type="hidden"
+            name="status"
+            value={one("status", initial.statusId)}
+          />
+
+          <FieldRow
+            title="장르"
+            hint="최대 5개"
+            emptyText="선택 안 함"
+            initialSummary={initGenres}
+            readSummary={(fd) => labelsOf(genres, fd.getAll("genres").map(String))}
+            defaultOpen={openIf(initGenres)}
+          >
+            {genresInput}
+          </FieldRow>
+
+          <FieldRow
+            title="구하는 역할"
+            hint="홈과 곡 목록에서 역할이 맞는 멤버에게 먼저 보입니다"
+            emptyText="선택 안 함"
+            initialSummary={initSeeking}
+            readSummary={(fd) =>
+              labelsOf(seekingRoles, fd.getAll("seeking").map(String))
+            }
+            defaultOpen={openIf(initSeeking)}
+          >
+            {seekingInput}
+          </FieldRow>
+
+          {rolesInput && myRoles && (
+            <FieldRow
+              title="내가 맡을 역할"
+              hint="복수 선택 가능"
+              emptyText="선택 안 함"
+              initialSummary={initRoles}
+              readSummary={(fd) =>
+                labelsOf(myRoles, fd.getAll("roles").map(String))
+              }
+              defaultOpen={openIf(initRoles)}
+            >
+              {rolesInput}
+            </FieldRow>
+          )}
+
+          <FieldRow
+            title="설명"
+            emptyText="없음"
+            initialSummary={initDesc}
+            readSummary={(fd) => flat(String(fd.get("description") ?? ""))}
+            defaultOpen={openIf(initDesc)}
+          >
+            {descInput}
+          </FieldRow>
+
+          <FieldRow
+            title="레퍼런스 곡"
+            hint="최대 5개, 제목만 필수입니다."
+            emptyText="없음"
+            initialSummary={initRefs}
+            readSummary={(fd) =>
+              Array.from({ length: MAX_REFS }, (_, i) =>
+                flat(String(fd.get(`ref_title_${i}`) ?? ""))
+              )
+                .filter(Boolean)
+                .join(", ")
+            }
+            defaultOpen={openIf(initRefs)}
+          >
+            {refsInput}
+          </FieldRow>
+
+          <FieldRow
+            title="Discord 링크"
+            emptyText="없음"
+            initialSummary={initThread}
+            readSummary={(fd) => String(fd.get("thread_url") ?? "").trim()}
+            defaultOpen={openIf(initThread)}
+          >
+            {threadInput}
+          </FieldRow>
+        </section>
       )}
 
       <div className="sticky bottom-4 z-10 flex flex-col gap-2 rounded-2xl bg-card px-5 py-3 shadow-lg ring-1 ring-border">
