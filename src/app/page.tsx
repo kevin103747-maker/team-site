@@ -32,7 +32,7 @@ function SectionTitle({
 async function HomeContent() {
   const { userId, profile } = await requireAccess("member");
   const [{ todos, mySongs, candidates }, leadSummary] = await Promise.all([
-    loadDashboard(userId),
+    loadDashboard(userId, profile.role === "owner"),
     loadLeadItems(userId),
   ]);
 

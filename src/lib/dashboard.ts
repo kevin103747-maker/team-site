@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { buildLabelMap, getOptionGroups } from "@/lib/songs";
+import { fetchAll } from "@/lib/fetch-all";
 
 type SongRow = {
   id: string;
@@ -14,7 +15,6 @@ type MemberRow = {
   user_id: string;
   status: string;
   user_display_name: string;
-  created_at: string;
 };
 type SeekRow = { song_id: string; option_id: number };
 type RoleRow = { member_id: number; option_id: number };
@@ -24,6 +24,20 @@ type RecordRow = {
   version_no: number;
   song_id: string;
   title: string;
+};
+type AgreementRaw = {
+  id: number;
+  group_id: number;
+  version_no: number;
+  song_id: string;
+  title: string;
+};
+type SampleRaw = {
+  id: number;
+  group_id: number;
+  version_no: number;
+  song_id: string;
+  source_name: string;
 };
 
 export type TodoItem = {
@@ -56,6 +70,8 @@ export type Dashboard = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
+const CHUNK = 200;
+const MEMBER_COLUMNS = "id, song_id, user_id, status, user_display_name";
 
 function timeAgo(iso: string, nowMs: number): string {
   const diff = Math.max(0, nowMs - new Date(iso).getTime());
@@ -81,67 +97,105 @@ function latestByGroup(rows: RecordRow[]): RecordRow[] {
   return [...map.values()];
 }
 
-// 내가 이미 확인(동의)한 기록 id 모음
+// 내가 이미 확인(동의)한 기록 id 모음. 요청 주소가 길어지지 않도록 200개씩 나눠 묻습니다.
 async function myConfirmedIds(
   table: "song_agreement_confirms" | "song_sample_confirms",
   column: "agreement_id" | "sample_id",
   ids: number[],
   userId: string
 ): Promise<Set<number>> {
-  if (ids.length === 0) return new Set();
+  const done = new Set<number>();
+  if (ids.length === 0) return done;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from(table)
-    .select(column)
-    .eq("user_id", userId)
-    .in(column, ids);
-  const rows = (data ?? []) as unknown as Record<string, number>[];
-  return new Set(rows.map((r) => r[column]));
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const part = ids.slice(i, i + CHUNK);
+    const { data, error } = await supabase
+      .from(table)
+      .select(column)
+      .eq("user_id", userId)
+      .in(column, part);
+    if (error) throw new Error(`확인 기록을 불러오지 못했습니다: ${error.message}`);
+    const rows = (data ?? []) as unknown as Record<string, number>[];
+    for (const r of rows) done.add(r[column]);
+  }
+  return done;
 }
 
 // 숨김 처리된 기록은 목록에서 뺍니다.
+// 일반 멤버에게는 숨김 기록이 DB 규칙(0006)으로 아예 보이지 않으므로 어드민만 확인합니다.
 async function withoutHidden(
   type: "agreement" | "sample",
-  rows: RecordRow[]
+  rows: RecordRow[],
+  isOwner: boolean
 ): Promise<RecordRow[]> {
-  if (rows.length === 0) return rows;
+  if (!isOwner || rows.length === 0) return rows;
   const supabase = await createClient();
-  const checked = await Promise.all(
-    rows.map(async (row) => {
+  const groupIds = [...new Set(rows.map((r) => r.group_id))];
+  const hidden = new Set<number>();
+  await Promise.all(
+    groupIds.map(async (groupId) => {
       const { data } = await supabase.rpc("is_record_hidden", {
         p_type: type,
-        p_group: row.group_id,
+        p_group: groupId,
       });
-      return data === true ? null : row;
+      if (data === true) hidden.add(groupId);
     })
   );
-  return checked.filter((row): row is RecordRow => row !== null);
+  return rows.filter((r) => !hidden.has(r.group_id));
 }
 
 // 로그인 정보를 읽은 뒤(Suspense 안)에서만 호출하세요.
-export async function loadDashboard(userId: string): Promise<Dashboard> {
+export async function loadDashboard(
+  userId: string,
+  isOwner: boolean
+): Promise<Dashboard> {
   const supabase = await createClient();
 
-  const [groups, songsRes, membersRes, seekingRes] = await Promise.all([
-    getOptionGroups(),
-    supabase
-      .from("songs")
-      .select("id, title, status_id, leader_id, created_at")
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("song_members")
-      .select("id, song_id, user_id, status, user_display_name, created_at"),
-    supabase.from("song_seeking_roles").select("song_id, option_id"),
-  ]);
+  const [groups, songs, myMembers, othersRequested, seekingLinks] =
+    await Promise.all([
+      getOptionGroups(),
+      fetchAll<SongRow>((from, to) =>
+        supabase
+          .from("songs")
+          .select("id, title, status_id, leader_id, created_at")
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to)
+      ),
+      // 내 참여 기록 전부
+      fetchAll<MemberRow>((from, to) =>
+        supabase
+          .from("song_members")
+          .select(MEMBER_COLUMNS)
+          .eq("user_id", userId)
+          .order("id")
+          .range(from, to)
+      ),
+      // 남의 참여 요청 (내가 관리할 수 있는 곡의 것만 DB가 돌려줍니다)
+      fetchAll<MemberRow>((from, to) =>
+        supabase
+          .from("song_members")
+          .select(MEMBER_COLUMNS)
+          .eq("status", "requested")
+          .neq("user_id", userId)
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<SeekRow>((from, to) =>
+        supabase
+          .from("song_seeking_roles")
+          .select("song_id, option_id")
+          .order("song_id")
+          .order("option_id")
+          .range(from, to)
+      ),
+    ]);
 
   const labelOf = buildLabelMap(groups);
-  const songs = (songsRes.data ?? []) as SongRow[];
-  const members = (membersRes.data ?? []) as MemberRow[];
-  const seekingLinks = (seekingRes.data ?? []) as SeekRow[];
   const songById = new Map(songs.map((s) => [s.id, s]));
 
   const openStatuses = ["active", "invited", "requested"];
-  const mine = members.filter((m) => m.user_id === userId);
+  const mine = myMembers;
   const myActiveSongIds = new Set(
     mine.filter((m) => m.status === "active").map((m) => m.song_id)
   );
@@ -150,16 +204,15 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
   );
 
   // 내가 이전에 고른 역할 (참여할 만한 곡 추천용)
-  let myRoleIds = new Set<number>();
-  if (mine.length > 0) {
-    const { data } = await supabase
+  const myRoleIds = new Set<number>();
+  const myMemberIds = mine.map((m) => m.id);
+  for (let i = 0; i < myMemberIds.length; i += CHUNK) {
+    const { data, error } = await supabase
       .from("song_member_roles")
       .select("member_id, option_id")
-      .in(
-        "member_id",
-        mine.map((m) => m.id)
-      );
-    myRoleIds = new Set(((data ?? []) as RoleRow[]).map((r) => r.option_id));
+      .in("member_id", myMemberIds.slice(i, i + CHUNK));
+    if (error) throw new Error(`역할 정보를 불러오지 못했습니다: ${error.message}`);
+    for (const r of (data ?? []) as RoleRow[]) myRoleIds.add(r.option_id);
   }
 
   // 내가 참여 중인 곡의 합의·샘플 중 최신 버전
@@ -167,18 +220,34 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
   let sampleRows: RecordRow[] = [];
   const activeIds = [...myActiveSongIds];
   if (activeIds.length > 0) {
-    const [agreementRes, sampleRes] = await Promise.all([
-      supabase
-        .from("song_agreements")
-        .select("id, group_id, version_no, song_id, title")
-        .in("song_id", activeIds),
-      supabase
-        .from("song_samples")
-        .select("id, group_id, version_no, song_id, title:source_name")
-        .in("song_id", activeIds),
+    const [agreementRaw, sampleRaw] = await Promise.all([
+      fetchAll<AgreementRaw>((from, to) =>
+        supabase
+          .from("song_agreements")
+          .select("id, group_id, version_no, song_id, title")
+          .in("song_id", activeIds)
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<SampleRaw>((from, to) =>
+        supabase
+          .from("song_samples")
+          .select("id, group_id, version_no, song_id, source_name")
+          .in("song_id", activeIds)
+          .order("id")
+          .range(from, to)
+      ),
     ]);
-    agreementRows = latestByGroup((agreementRes.data ?? []) as RecordRow[]);
-    sampleRows = latestByGroup((sampleRes.data ?? []) as RecordRow[]);
+    agreementRows = latestByGroup(agreementRaw);
+    sampleRows = latestByGroup(
+      sampleRaw.map((r) => ({
+        id: r.id,
+        group_id: r.group_id,
+        version_no: r.version_no,
+        song_id: r.song_id,
+        title: r.source_name,
+      }))
+    );
   }
 
   const [agreementDone, sampleDone] = await Promise.all([
@@ -199,11 +268,13 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
   const [pendingAgreements, pendingSamples] = await Promise.all([
     withoutHidden(
       "agreement",
-      agreementRows.filter((r) => !agreementDone.has(r.id))
+      agreementRows.filter((r) => !agreementDone.has(r.id)),
+      isOwner
     ),
     withoutHidden(
       "sample",
-      sampleRows.filter((r) => !sampleDone.has(r.id))
+      sampleRows.filter((r) => !sampleDone.has(r.id)),
+      isOwner
     ),
   ]);
 
@@ -227,10 +298,7 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
     });
   }
 
-  // 요청 행은 내가 관리할 수 있는 곡(리더·어드민)과 내 요청만 보입니다. 내 요청은 제외.
-  for (const m of members.filter(
-    (m) => m.status === "requested" && m.user_id !== userId
-  )) {
+  for (const m of othersRequested) {
     const song = songById.get(m.song_id);
     if (!song) continue;
     addTodo(song.id, {
@@ -278,13 +346,18 @@ export async function loadDashboard(userId: string): Promise<Dashboard> {
     }));
 
   // ---- 참여할 만한 곡 ----
+  const seekBySong = new Map<string, number[]>();
+  for (const l of seekingLinks) {
+    const list = seekBySong.get(l.song_id);
+    if (list) list.push(l.option_id);
+    else seekBySong.set(l.song_id, [l.option_id]);
+  }
+
   const nowMs = Date.now();
   const candidates: Candidate[] = songs
     .filter((s) => !myOpenSongIds.has(s.id))
     .map((s) => {
-      const seekIds = seekingLinks
-        .filter((l) => l.song_id === s.id)
-        .map((l) => l.option_id);
+      const seekIds = seekBySong.get(s.id) ?? [];
       return {
         id: s.id,
         title: s.title,
