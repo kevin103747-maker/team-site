@@ -60,6 +60,9 @@ export function SongForm({
     Math.max(1, Math.min(MAX_REFS, initial.references.length))
   );
 
+  // 수정 화면(곡 번호가 있음)은 전부 펼쳐 보여 주고, 새 곡 화면은 접어 둡니다.
+  const isEdit = !!initial.songId;
+
   // 오류 후에는 방금 입력한 값을 그대로 보여주고, 처음에는 초기값을 보여줍니다.
   const v = state.values;
   const one = (name: string, fallback: string) =>
@@ -67,118 +70,80 @@ export function SongForm({
   const many = (name: string, fallback: string[]) =>
     v ? (v[name] ?? []) : fallback;
 
-  return (
-    <form
-      key={state.nonce ?? 0}
-      action={formAction}
-      className="flex flex-col gap-5"
-    >
-      {initial.songId && (
-        <input type="hidden" name="song_id" value={initial.songId} />
-      )}
+  // 접혀 있어도 폼과 함께 전송되는 칸들(상태·설명·장르·역할·레퍼런스·스레드)
+  const detailFields = (
+    <div className="flex flex-col gap-6">
+      <label className={labelCls}>
+        상태
+        <select
+          name="status"
+          defaultValue={one("status", initial.statusId)}
+          className={inputCls}
+        >
+          {statuses.map((o) => (
+            <option key={o.id} value={String(o.id)}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
-      <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        곡 목록과 기본정보는 활동 중인 멤버 전체가 볼 수 있습니다. 리드 제공처의
-        아티스트명, 회사명 등 비밀 정보는 이곳에 적지 마세요.
-      </p>
-      {leads && (
-        <LeadPicker
-          leads={leads}
-          defaultLead={one("lead_id", initialLead ?? "")}
-          defaultTrack={one("lead_track", initialTrack ?? "")}
+      <label className={labelCls}>
+        <span>
+          설명{" "}
+          <span className={hintCls}>분위기, 방향, 현재 진행 상황 등</span>
+        </span>
+        <textarea
+          name="description"
+          rows={4}
+          maxLength={2000}
+          defaultValue={one("description", initial.description)}
+          className={inputCls}
         />
+      </label>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium">
+          장르 <span className={hintCls}>최대 5개</span>
+        </span>
+        <CheckGroup
+          name="genres"
+          options={genres}
+          checked={many("genres", initial.genreIds)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium">
+          구하는 역할{" "}
+          <span className={hintCls}>
+            홈과 곡 목록에서 역할이 맞는 멤버에게 먼저 보입니다
+          </span>
+        </span>
+        <CheckGroup
+          name="seeking"
+          options={seekingRoles}
+          checked={many("seeking", initial.seekingIds)}
+        />
+      </div>
+
+      {myRoles && (
+        <div className="flex flex-col gap-2 text-sm">
+          <span className="font-medium">
+            내가 맡을 역할 <span className={hintCls}>복수 선택 가능</span>
+          </span>
+          <CheckGroup
+            name="roles"
+            options={myRoles}
+            checked={many("roles", [])}
+          />
+        </div>
       )}
 
-      <section className={cardCls}>
-        <h2 className="text-[15px] font-semibold">기본 정보</h2>
-
-        <label className={labelCls}>
-          곡 제목
-          <input
-            name="title"
-            required
-            maxLength={100}
-            defaultValue={one("title", initial.title)}
-            className={inputCls}
-          />
-        </label>
-
-        <label className={labelCls}>
-          상태
-          <select
-            name="status"
-            defaultValue={one("status", initial.statusId)}
-            className={inputCls}
-          >
-            {statuses.map((o) => (
-              <option key={o.id} value={String(o.id)}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className={labelCls}>
-          <span>
-            설명{" "}
-            <span className={hintCls}>분위기, 방향, 현재 진행 상황 등</span>
-          </span>
-          <textarea
-            name="description"
-            rows={5}
-            maxLength={2000}
-            defaultValue={one("description", initial.description)}
-            className={inputCls}
-          />
-        </label>
-      </section>
-
-      <section className={cardCls}>
-        <h2 className="text-[15px] font-semibold">분류</h2>
-
-        <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">
-            장르 <span className={hintCls}>최대 5개</span>
-          </span>
-          <CheckGroup
-            name="genres"
-            options={genres}
-            checked={many("genres", initial.genreIds)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">
-            구하는 역할{" "}
-            <span className={hintCls}>
-              홈과 곡 목록에서 역할이 맞는 멤버에게 먼저 보입니다
-            </span>
-          </span>
-          <CheckGroup
-            name="seeking"
-            options={seekingRoles}
-            checked={many("seeking", initial.seekingIds)}
-          />
-        </div>
-
-        {myRoles && (
-          <div className="flex flex-col gap-2 text-sm">
-            <span className="font-medium">
-              내가 맡을 역할 <span className={hintCls}>복수 선택 가능</span>
-            </span>
-            <CheckGroup
-              name="roles"
-              options={myRoles}
-              checked={many("roles", [])}
-            />
-          </div>
-        )}
-      </section>
-
-      <section className={cardCls}>
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold">레퍼런스 곡</h2>
-          <p className={hintCls}>최대 5개, 제목만 필수입니다.</p>
+          <span className="text-sm font-medium">레퍼런스 곡</span>
+          <span className={hintCls}>최대 5개, 제목만 필수입니다.</span>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -227,22 +192,84 @@ export function SongForm({
             </button>
           </div>
         )}
-      </section>
+      </div>
+
+      <label className={labelCls}>
+        <span>
+          Discord 스레드 링크 <span className={hintCls}>선택</span>
+        </span>
+        <input
+          name="thread_url"
+          placeholder="https://discord.com/channels/..."
+          defaultValue={one("thread_url", initial.threadUrl)}
+          className={inputCls}
+        />
+      </label>
+    </div>
+  );
+
+  return (
+    <form
+      key={state.nonce ?? 0}
+      action={formAction}
+      className="flex flex-col gap-5"
+    >
+      {initial.songId && (
+        <input type="hidden" name="song_id" value={initial.songId} />
+      )}
 
       <section className={cardCls}>
-        <h2 className="text-[15px] font-semibold">Discord 스레드</h2>
-        <label className={labelCls}>
-          <span>
-            스레드 링크 <span className={hintCls}>선택</span>
+        <label className="flex flex-col gap-2">
+          <span className="text-lg font-semibold">
+            {isEdit ? "곡 제목" : "어떤 곡이에요?"}
           </span>
           <input
-            name="thread_url"
-            placeholder="https://discord.com/channels/..."
-            defaultValue={one("thread_url", initial.threadUrl)}
-            className={inputCls}
+            name="title"
+            required
+            maxLength={100}
+            placeholder="곡 제목 (가제도 괜찮아요)"
+            defaultValue={one("title", initial.title)}
+            className={inputCls + " py-3 text-base"}
           />
+          <span className={hintCls}>
+            곡 정보는 활동 중인 모든 멤버에게 보여요. 리드 제공처나 아티스트
+            이름 같은 비밀 정보는 적지 말아 주세요.
+          </span>
         </label>
       </section>
+
+      {leads && (
+        <LeadPicker
+          leads={leads}
+          defaultLead={one("lead_id", initialLead ?? "")}
+          defaultTrack={one("lead_track", initialTrack ?? "")}
+        />
+      )}
+
+      {isEdit ? (
+        <section className={cardCls}>
+          <h2 className="text-[15px] font-semibold">곡 정보</h2>
+          {detailFields}
+        </section>
+      ) : (
+        <details open={!!state.error} className="surface group">
+          <summary className="flex cursor-pointer list-none items-start gap-3 p-5 [&::-webkit-details-marker]:hidden">
+            <Icon
+              name="arrow"
+              size={16}
+              className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+            />
+            <span className="flex flex-col gap-1">
+              <span className="text-[15px] font-semibold">더 적기</span>
+              <span className={hintCls}>
+                상태, 설명, 장르, 구하는 역할, 레퍼런스, 스레드 링크. 안 적어도
+                곡을 만들 수 있고, 만든 뒤에 곡 화면에서 언제든 채울 수 있어요.
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-border/70 p-5">{detailFields}</div>
+        </details>
+      )}
 
       <div className="sticky bottom-4 z-10 flex flex-col gap-2 rounded-2xl bg-card px-5 py-3 shadow-lg ring-1 ring-border">
         {state.error && (
