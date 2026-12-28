@@ -169,7 +169,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
   - 환경변수(Supabase URL·키)는 Vercel의 Production 적용 환경에도 넣어야 합니다. 예전에 적용 환경 문제로 "Internal Server Error"가 난 적이 있습니다.
   - Discord 로그인의 Redirect URL도 새 주소로 맞춥니다.
 
-현재 연결된 DB: `0001`~`0012` 적용 확인 (2026-12-28 점검). `0010`이 빠져 있던 것을 시험 중 발견해 적용했습니다.
+현재 연결된 DB: `0001`~`0012` 적용 확인 (2026-12-28, 10번 점검 쿼리 6줄 모두 통과). `0010`이 빠져 있던 것을 시험 중 발견해 적용했습니다.
 
 ## 9. 시험하려고 바꿨다가 되돌려야 하는 값
 
@@ -182,37 +182,52 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 
 ## 10. DB 적용 점검 쿼리 (SQL 실행 후, 새 DB로 옮긴 후 실행)
 
-Supabase SQL Editor에 붙여 넣어 실행합니다. 6줄이 나오고 모든 줄의 `value`가 `expected`와 같으면 `0001`~`0012`가 모두 적용된 것입니다. 줄이 모자라거나 값이 다르면 그 줄에 해당하는 SQL 파일이 빠졌다는 뜻입니다. 표를 추가하는 SQL을 실행할 때는 `expected`를 함께 고칩니다.
+Supabase SQL Editor에 붙여 넣어 실행합니다. 항상 6줄이 나오고, 6줄 모두 `ok`가 `true`이면 `0001`~`0012`가 모두 적용된 것입니다. `false`인 줄이 있으면 그 줄이 가리키는 SQL 파일이 빠졌거나 일부만 들어간 것이니, 재실행하지 말고 결과 표를 먼저 확인합니다. 표나 함수를 추가하는 SQL을 실행할 때는 `expected`도 함께 고칩니다. (2026-12-28 실행 결과: 6줄 모두 `true`)
 
 ```sql
-select '표 20개' as item, count(*)::text as value, '20' as expected
-  from pg_tables where schemaname = 'public'
-union all
-select '리드·피칭 표 4개 (RLS 켜짐)', count(*)::text, '4'
-  from pg_tables
- where schemaname = 'public' and rowsecurity
-   and tablename in ('leads', 'lead_views', 'song_pitches', 'song_pitch_events')
-union all
-select '함수 14개 (0010·0011·0012)', count(*)::text, '14'
-  from pg_proc
- where pronamespace = 'public'::regnamespace
-   and proname in ('create_lead', 'update_lead', 'set_lead_closed', 'delete_lead',
-                   'record_lead_view', 'create_song_with_lead', 'set_song_lead',
-                   'record_pitch', 'add_pitch_event',
-                   '_pitch_participants', '_pitch_samples', '_pitch_agreements',
-                   'member_directory', 'refresh_my_profile')
-union all
-select 'songs 새 컬럼 2개', count(*)::text, '2'
-  from information_schema.columns
- where table_schema = 'public' and table_name = 'songs'
-   and column_name in ('lead_id', 'lead_track_no')
-union all
-select '보호 트리거 3개', count(*)::text, '3'
-  from pg_trigger
- where not tgisinternal
-   and tgname in ('lead_views_guard', 'song_pitches_immutable', 'song_pitch_events_immutable')
-union all
-select 'profiles 규칙: 관리자 O, 멤버 X', (qual like '%is_manager%' and qual not like '%is_member%')::text, 'true'
-  from pg_policies
- where schemaname = 'public' and tablename = 'profiles' and policyname = 'profiles_select';
+select item, value, expected, (value = expected) as ok
+from (
+  select 1 as n, 'public 표 20개' as item,
+         (select count(*)::text from pg_tables where schemaname = 'public') as value,
+         '20' as expected
+  union all
+  select 2, '리드·피칭 표 4개 (RLS 켜짐)',
+         (select count(*)::text from pg_tables
+           where schemaname = 'public' and rowsecurity
+             and tablename in ('leads', 'lead_views', 'song_pitches', 'song_pitch_events')),
+         '4'
+  union all
+  select 3, '함수 14개 (0010·0011·0012)',
+         (select count(*)::text from pg_proc
+           where pronamespace = 'public'::regnamespace
+             and proname in ('create_lead', 'update_lead', 'set_lead_closed', 'delete_lead',
+                             'record_lead_view', 'create_song_with_lead', 'set_song_lead',
+                             'record_pitch', 'add_pitch_event',
+                             '_pitch_participants', '_pitch_samples', '_pitch_agreements',
+                             'member_directory', 'refresh_my_profile')),
+         '14'
+  union all
+  select 4, 'songs 새 컬럼 2개',
+         (select count(*)::text from information_schema.columns
+           where table_schema = 'public' and table_name = 'songs'
+             and column_name in ('lead_id', 'lead_track_no')),
+         '2'
+  union all
+  select 5, '보호 트리거 3개',
+         (select count(*)::text from pg_trigger
+           where not tgisinternal
+             and tgname in ('lead_views_guard', 'song_pitches_immutable',
+                            'song_pitch_events_immutable')),
+         '3'
+  union all
+  select 6, 'profiles 규칙: 관리자 O, 멤버 X',
+         coalesce(
+           (select (qual like '%is_manager%' and qual not like '%is_member%')::text
+              from pg_policies
+             where schemaname = 'public' and tablename = 'profiles'
+               and policyname = 'profiles_select'),
+           '없음'),
+         'true'
+) t
+order by n;
 ```
