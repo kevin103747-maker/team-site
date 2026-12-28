@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CheckGroup } from "@/components/check-group";
 import { LeadPicker, type LeadChoice } from "@/components/lead-picker";
+import { Icon, btnPrimary } from "@/components/ui";
 import type { SongFormState } from "@/lib/song-form";
 
 type Opt = { id: number; label: string };
@@ -20,9 +21,8 @@ export type SongFormInitial = {
 };
 
 const inputCls =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
-const cardCls =
-  "flex flex-col gap-5 rounded-xl border border-border bg-card p-5";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+const cardCls = "surface flex flex-col gap-5 p-5";
 const labelCls = "flex flex-col gap-1.5 text-sm font-medium";
 const hintCls = "text-xs font-normal text-muted-foreground";
 const MAX_REFS = 5;
@@ -77,7 +77,7 @@ export function SongForm({
         <input type="hidden" name="song_id" value={initial.songId} />
       )}
 
-      <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+      <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         곡 목록과 기본정보는 활동 중인 멤버 전체가 볼 수 있습니다. 리드 제공처의
         아티스트명, 회사명 등 비밀 정보는 이곳에 적지 마세요.
       </p>
@@ -90,7 +90,7 @@ export function SongForm({
       )}
 
       <section className={cardCls}>
-        <h2 className="font-semibold">기본 정보</h2>
+        <h2 className="text-[15px] font-semibold">기본 정보</h2>
 
         <label className={labelCls}>
           곡 제목
@@ -120,7 +120,8 @@ export function SongForm({
 
         <label className={labelCls}>
           <span>
-            설명 <span className={hintCls}>분위기, 방향, 현재 진행 상황 등</span>
+            설명{" "}
+            <span className={hintCls}>분위기, 방향, 현재 진행 상황 등</span>
           </span>
           <textarea
             name="description"
@@ -133,7 +134,7 @@ export function SongForm({
       </section>
 
       <section className={cardCls}>
-        <h2 className="font-semibold">분류</h2>
+        <h2 className="text-[15px] font-semibold">분류</h2>
 
         <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium">
@@ -176,7 +177,7 @@ export function SongForm({
 
       <section className={cardCls}>
         <div className="flex flex-col gap-1">
-          <h2 className="font-semibold">레퍼런스 곡</h2>
+          <h2 className="text-[15px] font-semibold">레퍼런스 곡</h2>
           <p className={hintCls}>최대 5개, 제목만 필수입니다.</p>
         </div>
 
@@ -219,16 +220,17 @@ export function SongForm({
             <button
               type="button"
               onClick={() => setRefCount((n) => Math.min(MAX_REFS, n + 1))}
-              className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-foreground/25 px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
             >
-              + 레퍼런스 추가
+              <Icon name="plus" size={14} />
+              레퍼런스 추가
             </button>
           </div>
         )}
       </section>
 
       <section className={cardCls}>
-        <h2 className="font-semibold">Discord 스레드</h2>
+        <h2 className="text-[15px] font-semibold">Discord 스레드</h2>
         <label className={labelCls}>
           <span>
             스레드 링크 <span className={hintCls}>선택</span>
@@ -242,29 +244,30 @@ export function SongForm({
         </label>
       </section>
 
-      {state.error && (
-        <p
-          role="alert"
-          className="rounded-md border border-red-600/40 p-3 text-sm text-red-600 dark:text-red-400"
-        >
-          {state.error}
-        </p>
-      )}
-
-      <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground disabled:opacity-50"
-        >
-          {pending ? "저장 중..." : submitLabel}
-        </button>
-        <Link
-          href={cancelHref}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          취소
-        </Link>
+      <div className="sticky bottom-4 z-10 flex flex-col gap-2 rounded-2xl bg-card px-5 py-3 shadow-lg ring-1 ring-border">
+        {state.error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300"
+          >
+            {state.error}
+          </p>
+        )}
+        <div className="flex items-center gap-4">
+          <button
+            type="submit"
+            disabled={pending}
+            className={btnPrimary + " disabled:opacity-50"}
+          >
+            {pending ? "저장 중..." : submitLabel}
+          </button>
+          <Link
+            href={cancelHref}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            취소
+          </Link>
+        </div>
       </div>
     </form>
   );

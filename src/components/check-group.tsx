@@ -18,7 +18,7 @@ export function CheckGroup({
             defaultChecked={checked.includes(String(o.id))}
             className="peer sr-only"
           />
-          <span className="inline-block rounded-full border border-border px-3 py-1 text-sm text-muted-foreground transition hover:opacity-80 peer-checked:border-accent peer-checked:bg-accent peer-checked:font-medium peer-checked:text-accent-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+          <span className="inline-block rounded-full border border-border bg-background px-3.5 py-1.5 text-sm text-muted-foreground transition hover:border-foreground/40 hover:text-foreground peer-checked:border-point peer-checked:bg-point/20 peer-checked:font-medium peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
             {o.label}
           </span>
         </label>

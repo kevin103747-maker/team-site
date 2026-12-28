@@ -91,19 +91,25 @@ export default function NewSongPage({
   searchParams: Promise<{ lead?: string; track?: string }>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">새 곡 만들기</h1>
-        <p className="text-sm text-muted-foreground">
-          곡을 만든 사람이 첫 리더이자 첫 참여자가 됩니다. 리더는 나중에 다른
-          참여자에게 넘길 수 있습니다.
-        </p>
+    <main>
+      <section className="bg-hero">
+        <div className="mx-auto max-w-3xl px-6 pb-7 pt-7">
+          <h1 className="text-2xl font-bold tracking-tight">새 곡 만들기</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            곡을 만든 사람이 첫 리더이자 첫 참여자가 됩니다. 리더는 나중에 다른
+            참여자에게 넘길 수 있습니다.
+          </p>
+        </div>
+      </section>
+      <div className="mx-auto max-w-3xl px-6 py-8">
+        <Suspense
+          fallback={
+            <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+          }
+        >
+          <NewSongContent searchParams={searchParams} />
+        </Suspense>
       </div>
-      <Suspense
-        fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}
-      >
-        <NewSongContent searchParams={searchParams} />
-      </Suspense>
     </main>
   );
 }

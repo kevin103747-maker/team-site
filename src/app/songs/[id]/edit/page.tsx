@@ -88,18 +88,24 @@ export default function EditSongPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">곡 정보 수정</h1>
-        <p className="text-sm text-muted-foreground">
-          수정할 때마다 이전 값과 새 값이 활동 로그에 남습니다.
-        </p>
+    <main>
+      <section className="bg-hero">
+        <div className="mx-auto max-w-3xl px-6 pb-7 pt-7">
+          <h1 className="text-2xl font-bold tracking-tight">곡 정보 수정</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            수정할 때마다 이전 값과 새 값이 활동 로그에 남습니다.
+          </p>
+        </div>
+      </section>
+      <div className="mx-auto max-w-3xl px-6 py-8">
+        <Suspense
+          fallback={
+            <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+          }
+        >
+          <EditContent params={params} />
+        </Suspense>
       </div>
-      <Suspense
-        fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}
-      >
-        <EditContent params={params} />
-      </Suspense>
     </main>
   );
 }
