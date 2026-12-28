@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
+import { AdminShell } from "@/components/admin-shell";
 import { PolicyPublishForm } from "@/components/policy-publish-form";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { btnSecondary } from "@/components/ui";
 
 async function PolicyAdmin() {
   await requireAccess("owner");
@@ -25,8 +26,18 @@ async function PolicyAdmin() {
 
   return (
     <>
+      <section className="surface flex flex-wrap items-center justify-between gap-3 p-5">
+        <div>
+          <p className="text-xs text-muted-foreground">현재 최신 버전</p>
+          <p className="mt-0.5 font-semibold">
+            {latest ? `${latest.title} (${latest.version})` : "없음"}
+          </p>
+        </div>
+        <Link href="/policy" className={btnSecondary}>
+          현재 운영방침 보기
+        </Link>
+      </section>
       <p className="text-sm text-muted-foreground">
-        현재 최신 버전: {latest ? `${latest.title} (${latest.version})` : "없음"}.
         아래 칸에는 최신 버전의 내용이 미리 채워져 있습니다. 고친 뒤 새 버전
         이름으로 게시하세요.
       </p>
@@ -41,24 +52,20 @@ async function PolicyAdmin() {
 
 export default function AdminPolicyPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-6 py-10">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">운영방침 게시</h1>
-        <Link
-          href="/"
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← 홈으로
-        </Link>
-      </div>
+    <AdminShell
+      title="운영방침 게시"
+      desc="새 버전을 게시하면 모든 멤버가 다시 동의해야 합니다."
+    >
       <Suspense
-        fallback={<p className="text-muted-foreground">불러오는 중...</p>}
+        fallback={
+          <div className="flex flex-col gap-4">
+            <div className="h-20 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-72 animate-pulse rounded-2xl bg-muted" />
+          </div>
+        }
       >
         <PolicyAdmin />
       </Suspense>
-      <div>
-        <ThemeToggle />
-      </div>
-    </main>
+    </AdminShell>
   );
 }

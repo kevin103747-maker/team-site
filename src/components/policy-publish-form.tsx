@@ -2,9 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { publishPolicyAction } from "@/app/admin/policy/actions";
+import { btnPrimary } from "@/components/ui";
 
 const inputCls =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
 
 export function PolicyPublishForm({
   initialTitle,
@@ -23,9 +24,9 @@ export function PolicyPublishForm({
   const [confirmed, setConfirmed] = useState(false);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
-        새 버전 이름 (예: v0.2)
+    <form action={formAction} className="surface flex flex-col gap-4 p-5">
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">새 버전 이름 (예: v0.2)</span>
         <input
           name="version"
           value={version}
@@ -33,8 +34,8 @@ export function PolicyPublishForm({
           className={inputCls}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        제목
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">제목</span>
         <input
           name="title"
           value={title}
@@ -42,8 +43,8 @@ export function PolicyPublishForm({
           className={inputCls}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        본문 (운영방침 전문)
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">본문 (운영방침 전문)</span>
         <textarea
           name="body"
           value={body}
@@ -52,8 +53,10 @@ export function PolicyPublishForm({
           className={inputCls}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        동의 항목 (한 줄에 하나, &quot;코드: 문구&quot; 형식)
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">
+          동의 항목 (한 줄에 하나, &quot;코드: 문구&quot; 형식)
+        </span>
         <textarea
           name="items"
           value={items}
@@ -63,7 +66,7 @@ export function PolicyPublishForm({
         />
       </label>
 
-      <label className="flex gap-3 rounded-md border border-border p-3 text-sm">
+      <label className="flex cursor-pointer gap-3 rounded-xl bg-orange-100 p-4 text-sm text-orange-900 dark:bg-orange-400/15 dark:text-orange-100">
         <input
           type="checkbox"
           name="confirm"
@@ -78,13 +81,15 @@ export function PolicyPublishForm({
       </label>
 
       {state.error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{state.error}</p>
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {state.error}
+        </p>
       )}
 
       <button
         type="submit"
         disabled={pending || !confirmed || !version.trim()}
-        className="w-fit rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground disabled:opacity-50"
+        className={btnPrimary + " w-fit disabled:opacity-50"}
       >
         {pending ? "게시 중..." : "새 버전 게시"}
       </button>

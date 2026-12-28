@@ -21,13 +21,13 @@ export async function LedSongsNote({
   const active = status === "active";
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-md border border-dashed border-foreground/50 p-3 text-xs">
-      <p className="font-medium">
+    <div className="flex flex-col gap-1.5 rounded-xl bg-orange-100 p-3 text-xs text-orange-900 dark:bg-orange-400/15 dark:text-orange-100">
+      <p className="font-semibold">
         {active
           ? `이 멤버는 ${songs.length}개 곡의 리더입니다.`
           : `리더가 비활성이라 공석인 곡이 ${songs.length}개 있습니다.`}
       </p>
-      <p className="text-muted-foreground">
+      <p className="opacity-80">
         {active
           ? "비활성화하면 아래 곡이 \"리더 공석\"이 됩니다. 비활성화하기 전에 곡 페이지의 \"참여\" 탭에서 새 리더를 지정하는 것을 권장합니다."
           : "곡 페이지의 \"참여\" 탭에서 새 리더를 지정해 주세요."}

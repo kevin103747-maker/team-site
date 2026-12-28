@@ -17,12 +17,12 @@ export function DeleteOptionForm({ id, label }: { id: string; label: string }) {
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         placeholder={`삭제하려면 "${label}" 입력`}
-        className="w-56 rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+        className="w-56 rounded-lg border border-border bg-background px-3 py-1.5 text-sm"
       />
       <button
         type="submit"
         disabled={typed !== label}
-        className="rounded-md border border-border px-3 py-1.5 text-sm text-red-600 disabled:opacity-40 dark:text-red-400"
+        className="inline-flex items-center rounded-lg border border-red-500/40 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-40 dark:text-red-400"
       >
         삭제
       </button>

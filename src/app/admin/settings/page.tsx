@@ -3,7 +3,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
 import { ActionForm } from "@/components/action-form";
+import { AdminShell } from "@/components/admin-shell";
 import { DeleteOptionForm } from "@/components/delete-option-form";
+import { PermChip, StatusPill } from "@/components/ui";
 import { addConfigAction, updateConfigAction } from "./actions";
 
 type Option = {
@@ -49,10 +51,10 @@ const tabs = [
 ] as const;
 type TabKey = (typeof tabs)[number]["key"];
 
-const subtleBtn =
-  "rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50";
+const smallBtn =
+  "inline-flex items-center rounded-lg border border-foreground/25 px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50";
 const inputCls =
-  "rounded-md border border-border bg-background px-2 py-1.5 text-sm";
+  "rounded-lg border border-border bg-background px-3 py-1.5 text-sm";
 
 async function SettingsPanel({
   searchParams,
@@ -77,10 +79,7 @@ async function SettingsPanel({
 
   return (
     <>
-      <nav
-        className="flex gap-1 overflow-x-auto border-b border-border"
-        aria-label="목록 종류"
-      >
+      <nav className="flex flex-wrap gap-2" aria-label="목록 종류">
         {tabs.map((t) => {
           const on = t.key === current.key;
           return (
@@ -90,29 +89,27 @@ async function SettingsPanel({
               scroll={false}
               aria-current={on ? "page" : undefined}
               className={
-                "-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm transition-colors " +
+                "rounded-full px-3.5 py-1.5 text-sm transition-colors " +
                 (on
-                  ? "border-accent font-semibold text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground")
+                  ? "bg-foreground font-semibold text-background"
+                  : "bg-muted text-muted-foreground hover:text-foreground")
               }
             >
               {t.label}
-              <span className="ml-1.5 text-xs text-muted-foreground">
-                {countOf(t.key)}
-              </span>
+              <span className="ml-1.5 text-xs opacity-70">{countOf(t.key)}</span>
             </Link>
           );
         })}
       </nav>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <section className="surface flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="font-semibold">{current.label}</h2>
+          <h2 className="text-[15px] font-semibold">{current.label}</h2>
           <p className="text-sm text-muted-foreground">{current.desc}</p>
         </div>
 
         {current.key === "sample_type" && (
-          <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+          <p className="rounded-xl bg-muted p-3 text-xs text-muted-foreground">
             AI 소재에 도구명을 필수로 받는 설정은 DB에 따로 붙어 있습니다. 확인한
             0004 SQL 기준으로는 이름에 &quot;AI&quot;가 들어 있던 기존 항목에만
             적용되어 있고, 새로 추가한 항목에는 자동으로 적용되지 않습니다.
@@ -124,7 +121,7 @@ async function SettingsPanel({
             등록된 항목이 없습니다. 아래에서 추가해 주세요.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="flex flex-col divide-y divide-border/70">
             {rows.map((o) => (
               <li
                 key={o.id}
@@ -133,18 +130,12 @@ async function SettingsPanel({
                   (o.is_active ? "" : "opacity-70")
                 }
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  {o.is_system && (
-                    <span className="rounded border border-border px-2 py-0.5 text-xs text-muted-foreground">
-                      기본
-                    </span>
-                  )}
-                  {!o.is_active && (
-                    <span className="rounded border border-dashed border-foreground/50 px-2 py-0.5 text-xs">
-                      비활성
-                    </span>
-                  )}
-                </div>
+                {(o.is_system || !o.is_active) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {o.is_system && <PermChip>기본</PermChip>}
+                    {!o.is_active && <StatusPill tone="gray">비활성</StatusPill>}
+                  </div>
+                )}
 
                 <ActionForm
                   action={updateConfigAction}
@@ -167,7 +158,7 @@ async function SettingsPanel({
                       className={inputCls + " w-20"}
                     />
                   </label>
-                  <label className="flex items-center gap-1 text-sm">
+                  <label className="flex items-center gap-1.5 text-sm">
                     <input
                       type="checkbox"
                       name="active"
@@ -175,7 +166,7 @@ async function SettingsPanel({
                     />
                     사용
                   </label>
-                  <button type="submit" className={subtleBtn}>
+                  <button type="submit" className={smallBtn}>
                     저장
                   </button>
                 </ActionForm>
@@ -189,7 +180,7 @@ async function SettingsPanel({
                     <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
                       삭제
                     </summary>
-                    <div className="mt-2 flex flex-col gap-1">
+                    <div className="mt-2 flex flex-col gap-1.5">
                       <p className="text-xs text-muted-foreground">
                         한 번도 쓰이지 않은 항목만 삭제됩니다. 이미 쓰였다면
                         비활성화해 주세요.
@@ -203,8 +194,8 @@ async function SettingsPanel({
           </ul>
         )}
 
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <h3 className="text-sm font-medium">새 항목 추가</h3>
+        <div className="flex flex-col gap-2 rounded-xl bg-muted/60 p-4">
+          <h3 className="text-sm font-semibold">새 항목 추가</h3>
           <ActionForm
             action={addConfigAction}
             className="flex flex-wrap items-center gap-2"
@@ -216,7 +207,7 @@ async function SettingsPanel({
               required
               className={inputCls + " w-56"}
             />
-            <button type="submit" className={subtleBtn}>
+            <button type="submit" className={smallBtn}>
               추가
             </button>
           </ActionForm>
@@ -241,18 +232,20 @@ export default function SettingsPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">목록·설정 관리</h1>
+    <AdminShell
+      title="목록·설정 관리"
+      desc="곡 등록과 샘플 기록에서 고르는 선택지를 관리합니다."
+    >
       <Suspense
         fallback={
           <div className="flex flex-col gap-4">
-            <div className="h-10 animate-pulse rounded-md bg-muted" />
-            <div className="h-64 animate-pulse rounded-xl bg-muted" />
+            <div className="h-10 animate-pulse rounded-xl bg-muted" />
+            <div className="h-64 animate-pulse rounded-2xl bg-muted" />
           </div>
         }
       >
         <SettingsPanel searchParams={searchParams} />
       </Suspense>
-    </main>
+    </AdminShell>
   );
 }

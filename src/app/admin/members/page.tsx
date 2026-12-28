@@ -8,7 +8,15 @@ import {
   type Status,
 } from "@/lib/auth/session";
 import { ActionForm } from "@/components/action-form";
+import { AdminShell } from "@/components/admin-shell";
 import { LedSongsNote } from "@/components/led-songs-note";
+import {
+  Avatar,
+  EmptyLine,
+  PermChip,
+  SectionHeading,
+  StatusPill,
+} from "@/components/ui";
 import {
   approveMemberAction,
   rejectMemberAction,
@@ -25,11 +33,10 @@ type Member = {
   created_at: string;
 };
 
-const card = "flex flex-col gap-4 rounded-xl border border-border bg-card p-5";
-const primaryBtn =
-  "rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground disabled:opacity-50";
-const subtleBtn =
-  "rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50";
+const smallPrimary =
+  "inline-flex items-center rounded-lg bg-point px-3 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
+const smallBtn =
+  "inline-flex items-center rounded-lg border border-foreground/25 px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50";
 
 const rank: Record<Role, number> = {
   owner: 3,
@@ -53,35 +60,30 @@ function MemberRow({
 }) {
   const isPending = m.role === "pending";
   const canManage = viewerIsOwner && !isPending && m.role !== "owner";
-  const initial = Array.from(m.display_name)[0] ?? "?";
 
   return (
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
-            {initial}
-          </span>
+          <Avatar name={m.display_name} size={36} />
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-medium">
+            <p className="flex flex-wrap items-center gap-2 font-semibold">
               {m.display_name}
-              <span className="rounded border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
-                {roleLabel[m.role]}
-              </span>
+              <PermChip>{roleLabel[m.role]}</PermChip>
               {m.status !== "active" && (
-                <span className="rounded border border-dashed border-foreground/50 px-2 py-0.5 text-xs font-normal">
-                  {statusLabel[m.status]}
-                </span>
+                <StatusPill tone="gray">{statusLabel[m.status]}</StatusPill>
               )}
             </p>
-            <p className="break-all text-xs text-muted-foreground">
+            <p className="mt-0.5 break-all text-xs text-muted-foreground">
               Discord ID {m.discord_id ?? "확인 안 됨"} · 가입{" "}
               {formatDate(m.created_at)}
             </p>
             {isPending && (
-              <p className="text-xs text-muted-foreground">
-                {consentOk ? "동의 완료" : "동의 미완료 (승인 불가)"}
-              </p>
+              <div className="mt-1.5">
+                <StatusPill tone={consentOk ? "green" : "orange"}>
+                  {consentOk ? "동의 완료" : "동의 미완료 (승인 불가)"}
+                </StatusPill>
+              </div>
             )}
           </div>
         </div>
@@ -90,14 +92,14 @@ function MemberRow({
           <div className="flex flex-wrap items-start gap-2">
             <ActionForm action={approveMemberAction}>
               <input type="hidden" name="target" value={m.id} />
-              <button type="submit" className={primaryBtn}>
+              <button type="submit" className={smallPrimary}>
                 {m.status === "rejected" ? "다시 승인" : "승인"}
               </button>
             </ActionForm>
             {m.status === "active" && (
               <ActionForm action={rejectMemberAction}>
                 <input type="hidden" name="target" value={m.id} />
-                <button type="submit" className={subtleBtn}>
+                <button type="submit" className={smallBtn}>
                   거절
                 </button>
               </ActionForm>
@@ -111,7 +113,7 @@ function MemberRow({
           <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
             관리
           </summary>
-          <div className="mt-3 flex flex-col gap-3 rounded-lg border border-border p-3">
+          <div className="mt-3 flex flex-col gap-3 rounded-xl bg-muted/60 p-4">
             <LedSongsNote userId={m.id} status={m.status} />
             <ActionForm
               action={setRoleAction}
@@ -122,12 +124,12 @@ function MemberRow({
                 name="role"
                 defaultValue={m.role}
                 aria-label="권한"
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+                className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
               >
                 <option value="member">멤버</option>
                 <option value="manager">관리자</option>
               </select>
-              <button type="submit" className={subtleBtn}>
+              <button type="submit" className={smallBtn}>
                 권한 변경
               </button>
             </ActionForm>
@@ -140,7 +142,7 @@ function MemberRow({
                   name="status"
                   value={m.status === "active" ? "inactive" : "active"}
                 />
-                <button type="submit" className={subtleBtn}>
+                <button type="submit" className={smallBtn}>
                   {m.status === "active" ? "비활성화" : "다시 활성화"}
                 </button>
               </ActionForm>
@@ -219,21 +221,17 @@ async function MembersPanel() {
 
   return (
     <>
-      <section className={card}>
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold">승인 대기</h2>
-          {waiting.length > 0 && (
-            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-              {waiting.length}
-            </span>
-          )}
-        </div>
+      <section
+        className={
+          "surface flex flex-col gap-4 p-5 " +
+          (waiting.length > 0 ? "ring-1 ring-orange-400/60" : "")
+        }
+      >
+        <SectionHeading icon="inbox" title="승인 대기" count={waiting.length} />
         {waiting.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            대기 중인 신청이 없습니다.
-          </p>
+          <EmptyLine>대기 중인 신청이 없습니다.</EmptyLine>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="flex flex-col divide-y divide-border/70">
             {waiting.map((m) => (
               <MemberRow
                 key={m.id}
@@ -246,9 +244,12 @@ async function MembersPanel() {
         )}
       </section>
 
-      <section className={card}>
-        <h2 className="font-semibold">멤버 ({activeMembers.length}명)</h2>
-        <ul className="flex flex-col divide-y divide-border">
+      <section className="surface flex flex-col gap-4 p-5">
+        <SectionHeading
+          icon="users"
+          title={`멤버 (${activeMembers.length}명)`}
+        />
+        <ul className="flex flex-col divide-y divide-border/70">
           {activeMembers.map((m) => (
             <MemberRow
               key={m.id}
@@ -266,11 +267,11 @@ async function MembersPanel() {
       </section>
 
       {(inactive.length > 0 || rejected.length > 0) && (
-        <details className={card}>
-          <summary className="cursor-pointer font-semibold">
+        <details className="surface p-5">
+          <summary className="cursor-pointer text-[15px] font-semibold">
             비활성·거절된 계정 ({inactive.length + rejected.length})
           </summary>
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="mt-4 flex flex-col divide-y divide-border/70">
             {inactive.map((m) => (
               <MemberRow
                 key={m.id}
@@ -296,18 +297,20 @@ async function MembersPanel() {
 
 export default function MembersPage() {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">멤버 관리</h1>
+    <AdminShell
+      title="멤버 관리"
+      desc="가입 신청을 승인하고, 멤버의 권한과 활동 상태를 관리합니다."
+    >
       <Suspense
         fallback={
           <div className="flex flex-col gap-4">
-            <div className="h-32 animate-pulse rounded-xl bg-muted" />
-            <div className="h-48 animate-pulse rounded-xl bg-muted" />
+            <div className="h-32 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-48 animate-pulse rounded-2xl bg-muted" />
           </div>
         }
       >
         <MembersPanel />
       </Suspense>
-    </main>
+    </AdminShell>
   );
 }
