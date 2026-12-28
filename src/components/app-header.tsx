@@ -19,7 +19,7 @@ function HeaderShell({ children }: { children: React.ReactNode }) {
 function BrandMark() {
   return (
     <>
-      <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-accent-foreground">
+      <span className="grid h-7 w-7 place-items-center rounded-full bg-point text-point-foreground">
         <Icon name="note" size={15} />
       </span>
       <span className="text-base font-bold tracking-tight">팀 작업실</span>

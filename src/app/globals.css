@@ -16,6 +16,8 @@
   --accent: #2a2826;
   --accent-foreground: #ffffff;
   --ring: #2a2826;
+  --point: #c9460f;
+  --point-foreground: #ffffff;
   --shadow-card: 0 1px 2px rgb(40 30 20 / 0.05),
     0 6px 18px rgb(40 30 20 / 0.05);
 }
@@ -23,16 +25,18 @@
 /* 다크 모드: 살짝 따뜻한 검정 */
 .dark {
   color-scheme: dark;
-  --background: #121110;
-  --hero: #191817;
-  --foreground: #efece7;
-  --card: #1e1c1a;
-  --muted: #292725;
-  --muted-foreground: #a8a39b;
-  --border: #302d2a;
-  --accent: #e8e4de;
-  --accent-foreground: #121110;
-  --ring: #e8e4de;
+  --background: #0a0a0a;
+  --hero: #111111;
+  --foreground: #f5f5f5;
+  --card: #161616;
+  --muted: #1f1f1f;
+  --muted-foreground: #a3a3a3;
+  --border: #2a2a2a;
+  --accent: #f5f5f5;
+  --accent-foreground: #0a0a0a;
+  --ring: #f5f5f5;
+  --point: #ff9158;
+  --point-foreground: #1a0e06;
   --shadow-card: 0 0 0 1px var(--border);
 }
 
@@ -48,6 +52,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
+  --color-point: var(--point);
+  --color-point-foreground: var(--point-foreground);
 }
 
 body {

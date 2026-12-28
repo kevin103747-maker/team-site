@@ -26,7 +26,7 @@ export function NavLinks() {
           STYLE === "underline"
             ? "relative flex h-14 items-center px-3 text-sm " +
               (active
-                ? "font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-foreground"
+                ? "font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-point"
                 : "text-muted-foreground hover:text-foreground")
             : "rounded-full px-3.5 py-1.5 text-sm " +
               (active

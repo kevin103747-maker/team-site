@@ -94,11 +94,11 @@ export function Icon({
 /* ───────── 흑백 아바타 (이름마다 회색 농도가 다름) ───────── */
 
 const tones = [
-  "bg-stone-200 text-stone-800 dark:bg-stone-700 dark:text-stone-100",
-  "bg-stone-300 text-stone-900 dark:bg-stone-600 dark:text-stone-50",
-  "bg-stone-400 text-stone-950 dark:bg-stone-500 dark:text-white",
-  "bg-stone-500 text-white dark:bg-stone-400 dark:text-stone-950",
-  "bg-stone-700 text-stone-50 dark:bg-stone-300 dark:text-stone-900",
+  "bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100",
+  "bg-neutral-300 text-neutral-900 dark:bg-neutral-600 dark:text-neutral-50",
+  "bg-neutral-400 text-neutral-950 dark:bg-neutral-500 dark:text-white",
+  "bg-neutral-500 text-white dark:bg-neutral-400 dark:text-neutral-950",
+  "bg-neutral-700 text-neutral-50 dark:bg-neutral-300 dark:text-neutral-900",
 ];
 
 function toneOf(name: string) {
@@ -189,7 +189,7 @@ export function StatusPill({
       <span
         className={
           "h-1.5 w-1.5 rounded-full " +
-          (strong ? "bg-foreground" : "bg-foreground/40")
+          (strong ? "bg-point" : "bg-foreground/40")
         }
       />
       {children}
@@ -274,7 +274,7 @@ export function StatTile({
 /* ───────── 버튼 모양: 주 버튼(채움) / 보조 버튼(또렷한 테두리) ───────── */
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-sm hover:opacity-90";
+  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-4 py-2 text-sm font-semibold text-point-foreground shadow-sm hover:opacity-90";
 
 export const btnSecondary =
   "inline-flex items-center justify-center gap-1.5 rounded-xl border border-foreground/25 px-4 py-2 text-sm font-medium text-foreground hover:bg-muted";
