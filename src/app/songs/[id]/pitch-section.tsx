@@ -100,11 +100,7 @@ export async function PitchSection({
         .select("user_id, user_display_name")
         .eq("song_id", songId)
         .eq("status", "active"),
-      supabase
-        .from("profiles")
-        .select("id, display_name")
-        .eq("role", "owner")
-        .eq("status", "active"),
+      supabase.rpc("member_directory").eq("role", "owner"),
       supabase
         .from("leads")
         .select("id, title, deadline_at, closed_at")

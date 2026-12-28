@@ -9,6 +9,13 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // Discord 닉네임이 바뀌었다면 사이트에도 반영합니다.
+      // 실패해도 로그인은 막지 않습니다.
+      try {
+        await supabase.rpc("refresh_my_profile");
+      } catch {
+        // 무시
+      }
       return NextResponse.redirect(`${origin}/`);
     }
   }

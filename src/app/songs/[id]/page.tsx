@@ -117,7 +117,7 @@ async function SongContent({
         )
         .eq("song_id", id)
         .order("id", { ascending: true }),
-      supabase.from("profiles").select("id, display_name, role, status"),
+      supabase.rpc("member_directory"),
     ]);
 
   const labelOf = buildLabelMap(groups);
