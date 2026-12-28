@@ -27,7 +27,7 @@ export function slugify(text: string): string {
 
 export function Markdown({ children }: { children: string }) {
   return (
-    <div className="flex flex-col gap-4 text-[15px] leading-7">
+    <div className="flex flex-col gap-4 text-[15px] leading-7 [&>h2:first-child]:mt-0 [&>h2:first-child]:border-0 [&>h2:first-child]:pt-0">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
         components={{
@@ -37,7 +37,7 @@ export function Markdown({ children }: { children: string }) {
           h2: ({ children }) => (
             <h2
               id={slugify(textOf(children))}
-              className="mt-6 scroll-mt-20 border-t border-border pt-6 text-lg font-bold tracking-tight"
+              className="mt-8 scroll-mt-24 border-t border-border/70 pt-8 text-lg font-bold tracking-tight"
             >
               {children}
             </h2>
@@ -47,20 +47,22 @@ export function Markdown({ children }: { children: string }) {
           ),
           p: ({ children }) => <p>{children}</p>,
           ul: ({ children }) => (
-            <ul className="flex list-disc flex-col gap-1.5 pl-5">{children}</ul>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted-foreground">
+              {children}
+            </ul>
           ),
           ol: ({ children }) => (
-            <ol className="flex list-decimal flex-col gap-1.5 pl-5">
+            <ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:text-muted-foreground">
               {children}
             </ol>
           ),
           li: ({ children }) => <li className="pl-1">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="flex flex-col gap-1 rounded-r-md border-l-2 border-foreground/50 bg-muted px-4 py-3">
+            <blockquote className="flex flex-col gap-1 rounded-xl border-l-4 border-point/70 bg-muted/60 px-4 py-3">
               {children}
             </blockquote>
           ),
-          hr: () => <hr className="border-border" />,
+          hr: () => <hr className="border-border/70" />,
           strong: ({ children }) => (
             <strong className="font-semibold">{children}</strong>
           ),
@@ -69,28 +71,28 @@ export function Markdown({ children }: { children: string }) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-2"
+              className="underline decoration-foreground/40 underline-offset-2 hover:decoration-foreground"
             >
               {children}
             </a>
           ),
           code: ({ children }) => (
-            <code className="rounded bg-muted px-1.5 py-0.5 text-[13px]">
+            <code className="rounded-md bg-muted px-1.5 py-0.5 text-[13px]">
               {children}
             </code>
           ),
           table: ({ children }) => (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full border-collapse text-sm">{children}</table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="border border-border bg-muted px-3 py-2 text-left font-semibold">
+            <th className="border-b border-border bg-muted/70 px-3 py-2 text-left font-semibold">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="border border-border px-3 py-2">{children}</td>
+            <td className="border-b border-border/60 px-3 py-2">{children}</td>
           ),
         }}
       >

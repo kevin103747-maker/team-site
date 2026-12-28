@@ -3,6 +3,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireAccess } from "@/lib/auth/session";
 import { deadlineLabel, leadState } from "@/lib/leads";
+import {
+  Avatar,
+  Icon,
+  SectionHeading,
+  StatusPill,
+  btnPrimary,
+} from "@/components/ui";
 
 type Row = {
   id: number;
@@ -20,28 +27,7 @@ function dateOnly(value: string): string {
   return new Date(value).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 }
 
-function Badge({
-  children,
-  strong,
-}: {
-  children: React.ReactNode;
-  strong?: boolean;
-}) {
-  return (
-    <span
-      className={
-        "rounded-full px-2 py-0.5 text-xs " +
-        (strong
-          ? "bg-accent font-medium text-accent-foreground"
-          : "border border-border text-muted-foreground")
-      }
-    >
-      {children}
-    </span>
-  );
-}
-
-function LeadCard({
+function LeadRow({
   lead,
   isNew,
   songCount,
@@ -57,21 +43,44 @@ function LeadCard({
     <li>
       <Link
         href={`/leads/${lead.id}`}
-        className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground/40"
+        className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/50"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          {isNew && <Badge strong>NEW</Badge>}
-          <Badge strong={state === "open"}>{deadlineLabel(lead, now)}</Badge>
-          {lead.submit_limit !== null && (
-            <Badge>제출 {lead.submit_limit}곡</Badge>
-          )}
-          {songCount > 0 && <Badge>붙은 곡 {songCount}</Badge>}
+        <Avatar name={lead.created_by_name} size={32} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {isNew && (
+              <span className="rounded-full bg-point px-2 py-0.5 text-[11px] font-semibold text-point-foreground">
+                NEW
+              </span>
+            )}
+            <span className="truncate font-semibold">{lead.title}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {lead.created_by_name} · {dateOnly(lead.created_at)} 등록
+            {lead.deadline_at && ` · 마감 ${dateOnly(lead.deadline_at)}`}
+          </p>
         </div>
-        <p className="font-semibold">{lead.title}</p>
-        <p className="text-xs text-muted-foreground">
-          {lead.created_by_name} · {dateOnly(lead.created_at)} 등록
-          {lead.deadline_at && ` · 마감 ${dateOnly(lead.deadline_at)}`}
-        </p>
+        <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          {lead.submit_limit !== null && (
+            <span className="text-xs text-muted-foreground">
+              제출 {lead.submit_limit}곡
+            </span>
+          )}
+          {songCount > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Icon name="note" size={13} />
+              붙은 곡 {songCount}
+            </span>
+          )}
+          <StatusPill tone={state === "open" ? "orange" : "gray"}>
+            {deadlineLabel(lead, now)}
+          </StatusPill>
+        </div>
+        <Icon
+          name="arrow"
+          size={14}
+          className="hidden text-muted-foreground sm:block"
+        />
       </Link>
     </li>
   );
@@ -116,16 +125,25 @@ async function LeadList() {
   return (
     <>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">진행 중 ({open.length})</h2>
+        <SectionHeading icon="inbox" title="진행 중" count={open.length} />
         {open.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            진행 중인 리드가 없습니다. 리드를 받으면 &quot;새 리드 등록&quot;으로
-            팀에 공유해 주세요.
-          </p>
+          <div className="surface flex items-center gap-4 p-5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+              <Icon name="inbox" size={20} />
+            </span>
+            <div className="flex-1">
+              <p className="text-sm font-semibold">
+                진행 중인 리드가 없습니다.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                리드를 받으면 &quot;새 리드 등록&quot;으로 팀에 공유해 주세요.
+              </p>
+            </div>
+          </div>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="surface divide-y divide-border/70 overflow-hidden">
             {open.map((l) => (
-              <LeadCard
+              <LeadRow
                 key={l.id}
                 lead={l}
                 isNew={!seen.has(l.id)}
@@ -138,13 +156,17 @@ async function LeadList() {
       </section>
 
       {done.length > 0 && (
-        <details className="flex flex-col gap-3">
-          <summary className="cursor-pointer text-lg font-semibold">
-            마감·종료 ({done.length})
+        <details>
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon name="clock" size={17} className="text-muted-foreground" />
+            마감·종료
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {done.length}
+            </span>
           </summary>
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="surface mt-3 divide-y divide-border/70 overflow-hidden">
             {done.map((l) => (
-              <LeadCard
+              <LeadRow
                 key={l.id}
                 lead={l}
                 isNew={!seen.has(l.id)}
@@ -167,31 +189,32 @@ async function LeadList() {
 
 export default function LeadsPage() {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight">리드</h1>
-          <p className="text-sm text-muted-foreground">
-            들어온 리드를 확인하고, 마음에 드는 리드로 곡을 시작하세요.
-          </p>
-        </div>
-        <Link
-          href="/leads/new"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
-        >
-          새 리드 등록
-        </Link>
-      </div>
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-3">
-            <div className="h-20 animate-pulse rounded-xl bg-muted" />
-            <div className="h-20 animate-pulse rounded-xl bg-muted" />
+    <main>
+      <section className="bg-hero">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-4 px-6 pb-7 pt-7">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">리드</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              들어온 리드를 확인하고, 마음에 드는 리드로 곡을 시작하세요.
+            </p>
           </div>
-        }
-      >
-        <LeadList />
-      </Suspense>
+          <Link href="/leads/new" className={btnPrimary}>
+            <Icon name="plus" size={15} />새 리드 등록
+          </Link>
+        </div>
+      </section>
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-8">
+        <Suspense
+          fallback={
+            <div className="flex flex-col gap-3">
+              <div className="h-6 w-32 animate-pulse rounded-md bg-muted" />
+              <div className="h-40 animate-pulse rounded-2xl bg-muted" />
+            </div>
+          }
+        >
+          <LeadList />
+        </Suspense>
+      </div>
     </main>
   );
 }
