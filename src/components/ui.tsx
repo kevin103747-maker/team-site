@@ -94,11 +94,11 @@ export function Icon({
 /* ───────── 흑백 아바타 (이름마다 회색 농도가 다름) ───────── */
 
 const tones = [
-  "bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100",
-  "bg-neutral-300 text-neutral-900 dark:bg-neutral-600 dark:text-neutral-50",
-  "bg-neutral-400 text-neutral-950 dark:bg-neutral-500 dark:text-white",
-  "bg-neutral-500 text-white dark:bg-neutral-400 dark:text-neutral-950",
-  "bg-neutral-700 text-neutral-50 dark:bg-neutral-300 dark:text-neutral-900",
+  "bg-orange-200 text-orange-900 dark:bg-orange-400/25 dark:text-orange-100",
+  "bg-emerald-200 text-emerald-900 dark:bg-emerald-400/25 dark:text-emerald-100",
+  "bg-sky-200 text-sky-900 dark:bg-sky-400/25 dark:text-sky-100",
+  "bg-amber-200 text-amber-900 dark:bg-amber-400/25 dark:text-amber-100",
+  "bg-stone-300 text-stone-900 dark:bg-stone-500/40 dark:text-stone-100",
 ];
 
 function toneOf(name: string) {
@@ -176,22 +176,50 @@ export function AvatarStack({
 
 /* ───────── 배지 3종: 상태 / 역할 / 권한 ───────── */
 
-/* 상태(구상, 작업 중 등): 점이 앞에 붙은 은은한 알약 */
+/* 상태 알약의 색: 의미별로 4가지 */
+export type Tone = "gray" | "orange" | "green" | "blue";
+
+const toneCls: Record<Tone, { pill: string; dot: string }> = {
+  gray: { pill: "bg-muted text-foreground/80", dot: "bg-foreground/40" },
+  orange: {
+    pill: "bg-orange-100 text-orange-900 dark:bg-orange-400/15 dark:text-orange-200",
+    dot: "bg-orange-500",
+  },
+  green: {
+    pill: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  blue: {
+    pill: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-200",
+    dot: "bg-sky-500",
+  },
+};
+
+/* 상태 이름(관리자가 바꿀 수 있음)에서 색을 고름. 모르는 이름은 회색 */
+export function statusTone(label: string): Tone {
+  if (/작업/.test(label)) return "orange";
+  if (/완료|발매/.test(label)) return "green";
+  if (/피칭/.test(label)) return "blue";
+  return "gray";
+}
+
+/* 상태(구상, 작업 중 등): 점이 앞에 붙은 알약 */
 export function StatusPill({
   children,
-  strong = false,
+  tone = "gray",
 }: {
   children: ReactNode;
-  strong?: boolean;
+  tone?: Tone;
 }) {
+  const t = toneCls[tone];
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground/80">
-      <span
-        className={
-          "h-1.5 w-1.5 rounded-full " +
-          (strong ? "bg-point" : "bg-foreground/40")
-        }
-      />
+    <span
+      className={
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium " +
+        t.pill
+      }
+    >
+      <span className={"h-1.5 w-1.5 rounded-full " + t.dot} />
       {children}
     </span>
   );

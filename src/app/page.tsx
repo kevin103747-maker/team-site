@@ -15,6 +15,7 @@ import {
   StatusPill,
   btnPrimary,
   btnSecondary,
+  statusTone,
 } from "@/components/ui";
 
 const MAX_TODOS = 8;
@@ -28,6 +29,21 @@ const tagCls =
   "shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground/75";
 const rowCls =
   "group -mx-3 flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-muted/70";
+
+// 한국 시간 기준 시간대별 한 줄
+function greetingLine(now: Date) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: "Asia/Seoul",
+    }).format(now)
+  );
+  if (hour >= 5 && hour < 11) return "좋은 아침이에요. 오늘도 천천히 시작해요.";
+  if (hour >= 11 && hour < 18) return "오늘 작업도 순조롭길 바라요.";
+  if (hour >= 18 && hour < 23) return "저녁까지 작업 중이시군요. 수고 많으세요.";
+  return "늦은 시간까지 수고 많아요.";
+}
 
 function Go() {
   return (
@@ -78,6 +94,8 @@ async function HomeContent() {
     loadSongMembers(mySongIds),
   ]);
 
+  const greeting = greetingLine(new Date());
+
   const songTitleById = new Map(mySongs.map((s) => [s.id, s.title]));
   const pitchTodos = [...pitchSummary.staleBySong.values()]
     .flat()
@@ -117,13 +135,16 @@ async function HomeContent() {
       <section className="bg-hero">
         <div className="mx-auto max-w-5xl px-6 pb-8 pt-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-bold tracking-tight">
-              <span>
-                안녕하세요, {profile.display_name}
-                <span className="font-normal"> 님</span>
-              </span>
-              <PermChip>{roleLabel[profile.role]}</PermChip>
-            </h1>
+            <div>
+              <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-bold tracking-tight">
+                <span>
+                  안녕하세요, {profile.display_name}
+                  <span className="font-normal"> 님</span>
+                </span>
+                <PermChip>{roleLabel[profile.role]}</PermChip>
+              </h1>
+              <p className="mt-1.5 text-sm text-muted-foreground">{greeting}</p>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link href="/leads/new" className={btnSecondary}>
                 <Icon name="plus" size={15} />새 리드 등록
@@ -137,7 +158,7 @@ async function HomeContent() {
           <div className="surface rise mt-6 p-6" style={step(0)}>
             {firstTodo ? (
               <>
-                <p className="flex items-center gap-2 text-xs font-semibold text-point">
+                <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
                   <span className="h-2 w-2 rounded-full bg-point" />
                   지금 먼저 할 일
                   <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -198,7 +219,7 @@ async function HomeContent() {
               </>
             ) : urgentLead ? (
               <>
-                <p className="flex items-center gap-2 text-xs font-semibold text-point">
+                <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
                   <span className="h-2 w-2 rounded-full bg-point" />
                   마감이 가까운 리드
                 </p>
@@ -219,7 +240,7 @@ async function HomeContent() {
               </>
             ) : (
               <div className="flex items-center gap-4">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-point/20 text-point-text">
                   <Icon name="checkCircle" size={22} />
                 </span>
                 <div>
@@ -266,7 +287,9 @@ async function HomeContent() {
                           {s.title}
                         </span>
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <StatusPill>{s.statusLabel}</StatusPill>
+                          <StatusPill tone={statusTone(s.statusLabel)}>
+                            {s.statusLabel}
+                          </StatusPill>
                           {s.isLeader && <RoleMark>리더</RoleMark>}
                           {s.pitchCount > 0 && (
                             <span className="text-xs text-muted-foreground">
@@ -329,7 +352,9 @@ async function HomeContent() {
                           {l.title}
                         </span>
                       </span>
-                      <StatusPill strong={l.urgent}>{l.label}</StatusPill>
+                      <StatusPill tone={l.urgent ? "orange" : "gray"}>
+                        {l.label}
+                      </StatusPill>
                     </Link>
                   </li>
                 ))}
