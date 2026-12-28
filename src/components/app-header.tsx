@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui";
 function HeaderShell({ children }: { children: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 bg-hero/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-6">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-6">
         {children}
       </div>
     </header>
