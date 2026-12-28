@@ -24,7 +24,7 @@ export function ThemeSwitch({ className = "w-full" }: { className?: string }) {
 
   return (
     <div
-      className={"flex rounded-lg border border-border p-0.5 " + className}
+      className={"flex rounded-xl bg-muted p-0.5 " + className}
       role="group"
       aria-label="화면 테마 선택"
     >
@@ -35,9 +35,9 @@ export function ThemeSwitch({ className = "w-full" }: { className?: string }) {
           onClick={() => setTheme(option.value)}
           aria-pressed={theme === option.value}
           className={
-            "flex-1 rounded-md px-2 py-1.5 text-sm transition-colors " +
+            "flex-1 rounded-[10px] px-2 py-1.5 text-sm transition-colors " +
             (theme === option.value
-              ? "bg-accent text-accent-foreground"
+              ? "bg-card font-medium text-foreground shadow-sm ring-1 ring-border"
               : "text-muted-foreground hover:text-foreground")
           }
         >

@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSessionInfo } from "@/lib/auth/session";
-import { LogoutButton } from "@/components/logout-button";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Avatar, Icon, btnSecondary } from "@/components/ui";
 
 async function PendingContent() {
   const info = await getSessionInfo();
@@ -31,14 +30,42 @@ async function PendingContent() {
       "현재 휴식 또는 활동 종료 상태입니다. 복귀를 원하면 운영진에게 알려 주세요.";
   }
 
+  // 위의 이동 규칙을 지나왔다면, 활동 상태 계정은 승인을 기다리는 중입니다.
+  const waiting = !!p && p.status === "active";
+
   return (
     <>
-      <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="text-muted-foreground">{body}</p>
+      <span
+        className={
+          "grid h-12 w-12 place-items-center rounded-full " +
+          (waiting
+            ? "bg-point/25 text-point-text"
+            : "bg-muted text-muted-foreground")
+        }
+      >
+        <Icon name={waiting ? "clock" : "flag"} size={24} />
+      </span>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <p className="leading-relaxed text-muted-foreground">{body}</p>
+      </div>
       {p && (
-        <p className="text-sm text-muted-foreground">
-          로그인 계정: {p.display_name}
+        <p className="flex items-center gap-2 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
+          <Avatar name={p.display_name} size={22} />
+          <span>
+            로그인 계정:{" "}
+            <span className="font-medium text-foreground">
+              {p.display_name}
+            </span>
+          </span>
         </p>
+      )}
+      {waiting && (
+        <div>
+          <a href="/pending" className={btnSecondary}>
+            승인됐는지 확인하기
+          </a>
+        </div>
       )}
     </>
   );
@@ -46,18 +73,22 @@ async function PendingContent() {
 
 export default function PendingPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 px-6">
-      <p className="text-sm tracking-widest text-muted-foreground">
-        K-POP PRODUCTION TEAM
-      </p>
-      <Suspense
-        fallback={<p className="text-muted-foreground">불러오는 중...</p>}
-      >
-        <PendingContent />
-      </Suspense>
-      <div className="flex items-center gap-3">
-        <LogoutButton />
-        <ThemeToggle />
+    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-lg flex-col justify-center px-6 pb-16">
+      <div className="surface rise flex flex-col gap-5 p-8">
+        <p className="text-xs tracking-widest text-muted-foreground">
+          K-POP PRODUCTION TEAM
+        </p>
+        <Suspense
+          fallback={
+            <div className="flex flex-col gap-3">
+              <div className="h-12 w-12 animate-pulse rounded-full bg-muted" />
+              <div className="h-6 w-48 animate-pulse rounded-md bg-muted" />
+              <div className="h-12 animate-pulse rounded-xl bg-muted" />
+            </div>
+          }
+        >
+          <PendingContent />
+        </Suspense>
       </div>
     </main>
   );

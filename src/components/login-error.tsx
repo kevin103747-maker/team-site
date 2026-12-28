@@ -8,7 +8,10 @@ export function LoginError() {
   if (!error) return null;
 
   return (
-    <p className="text-sm text-red-600 dark:text-red-400">
+    <p
+      role="alert"
+      className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300"
+    >
       로그인에 실패했습니다. 다시 시도해 주세요.
     </p>
   );
