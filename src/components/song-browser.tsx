@@ -2,6 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import {
+  AvatarStack,
+  Icon,
+  RoleMark,
+  StatusPill,
+  btnPrimary,
+  btnSecondary,
+  statusTone,
+} from "@/components/ui";
 
 export type FilterOption = { id: number; label: string };
 
@@ -41,10 +50,6 @@ export type InitialFilters = {
   sort: SortKey;
 };
 
-const boxCls = "rounded-xl border border-border bg-card";
-const smallChip =
-  "rounded border border-border px-2 py-0.5 text-xs text-muted-foreground";
-
 function Chip({
   active,
   onClick,
@@ -60,10 +65,10 @@ function Chip({
       onClick={onClick}
       aria-pressed={active}
       className={
-        "rounded-full border px-3 py-1 text-sm transition-colors " +
+        "rounded-full border px-3 py-1 text-sm font-medium " +
         (active
-          ? "border-accent bg-accent text-accent-foreground"
-          : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground")
+          ? "border-transparent bg-accent text-accent-foreground"
+          : "border-border bg-card text-foreground/75 hover:border-foreground/40 hover:text-foreground")
       }
     >
       {children}
@@ -88,6 +93,9 @@ function ChipRow({
   );
 }
 
+const pillCls =
+  "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium";
+
 export function SongBrowser({
   songs,
   statuses,
@@ -110,6 +118,10 @@ export function SongBrowser({
   const [vacant, setVacant] = useState(initial.vacant);
   const [lead, setLead] = useState(initial.lead);
   const [sort, setSort] = useState<SortKey>(initial.sort);
+  // 장르·역할 필터는 평소엔 접어 두고, 조건이 걸려 있으면 처음부터 펼침
+  const [showMore, setShowMore] = useState(
+    initial.genre > 0 || initial.role > 0
+  );
 
   // 필터 상태를 주소창에 반영 (새로고침·링크 공유용). 서버를 다시 부르지는 않습니다.
   useEffect(() => {
@@ -180,6 +192,8 @@ export function SongBrowser({
     vacant ||
     lead;
 
+  const moreCount = (genre ? 1 : 0) + (role ? 1 : 0);
+
   function resetAll() {
     setQ("");
     setStatus(0);
@@ -193,15 +207,12 @@ export function SongBrowser({
 
   if (songs.length === 0) {
     return (
-      <div className={boxCls + " flex flex-col items-start gap-3 p-6"}>
+      <div className="surface flex flex-col items-start gap-4 p-6">
         <p className="text-sm text-muted-foreground">
           아직 등록된 곡이 없습니다. 첫 곡을 등록해 보세요.
         </p>
-        <Link
-          href="/songs/new"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
-        >
-          새 곡 만들기
+        <Link href="/songs/new" className={btnPrimary}>
+          <Icon name="plus" size={15} />새 곡 만들기
         </Link>
       </div>
     );
@@ -209,15 +220,32 @@ export function SongBrowser({
 
   return (
     <>
-      <div className={boxCls + " flex flex-col gap-4 p-4"}>
-        <input
-          type="search"
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder="제목, 리더, 참여자, 장르, 역할로 검색"
-          aria-label="곡 검색"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-        />
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="제목, 리더, 참여자, 장르, 역할로 검색"
+            aria-label="곡 검색"
+            className="surface w-full py-2.5 pl-10 pr-4 text-sm placeholder:text-muted-foreground"
+          />
+        </div>
 
         <div className="flex flex-wrap gap-2">
           <Chip active={mine} onClick={() => setMine((v) => !v)}>
@@ -247,31 +275,58 @@ export function SongBrowser({
             ))}
           </ChipRow>
         )}
-        {genres.length > 0 && (
-          <ChipRow label="장르">
-            {genres.map((o) => (
-              <Chip
-                key={o.id}
-                active={genre === o.id}
-                onClick={() => setGenre(genre === o.id ? 0 : o.id)}
-              >
-                {o.label}
-              </Chip>
-            ))}
-          </ChipRow>
-        )}
-        {roles.length > 0 && (
-          <ChipRow label="구하는 역할">
-            {roles.map((o) => (
-              <Chip
-                key={o.id}
-                active={role === o.id}
-                onClick={() => setRole(role === o.id ? 0 : o.id)}
-              >
-                {o.label}
-              </Chip>
-            ))}
-          </ChipRow>
+
+        {(genres.length > 0 || roles.length > 0) && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowMore((v) => !v)}
+              aria-expanded={showMore}
+              className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <Icon
+                name="arrow"
+                size={14}
+                className={"transition-transform " + (showMore ? "rotate-90" : "")}
+              />
+              장르·역할로 더 찾기
+              {moreCount > 0 && (
+                <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">
+                  {moreCount}
+                </span>
+              )}
+            </button>
+            {showMore && (
+              <div className="flex flex-col gap-3">
+                {genres.length > 0 && (
+                  <ChipRow label="장르">
+                    {genres.map((o) => (
+                      <Chip
+                        key={o.id}
+                        active={genre === o.id}
+                        onClick={() => setGenre(genre === o.id ? 0 : o.id)}
+                      >
+                        {o.label}
+                      </Chip>
+                    ))}
+                  </ChipRow>
+                )}
+                {roles.length > 0 && (
+                  <ChipRow label="구하는 역할">
+                    {roles.map((o) => (
+                      <Chip
+                        key={o.id}
+                        active={role === o.id}
+                        onClick={() => setRole(role === o.id ? 0 : o.id)}
+                      >
+                        {o.label}
+                      </Chip>
+                    ))}
+                  </ChipRow>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -294,7 +349,7 @@ export function SongBrowser({
             value={sort}
             onChange={(event) => setSort(event.target.value as SortKey)}
             aria-label="정렬"
-            className="rounded-md border border-border bg-background px-2 py-1.5 text-sm"
+            className="rounded-xl border border-border bg-card px-3 py-1.5 text-sm"
           >
             <option value="new">최신순</option>
             <option value="old">오래된순</option>
@@ -305,103 +360,110 @@ export function SongBrowser({
       </div>
 
       {filtered.length === 0 ? (
-        <div className={boxCls + " flex flex-col items-start gap-3 p-6"}>
+        <div className="surface flex flex-col items-start gap-3 p-6">
           <p className="text-sm text-muted-foreground">
             조건에 맞는 곡이 없습니다.
           </p>
-          <button
-            type="button"
-            onClick={resetAll}
-            className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
-          >
+          <button type="button" onClick={resetAll} className={btnSecondary}>
             필터 초기화
           </button>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {filtered.map((s) => (
-            <li key={s.id}>
-              <Link
-                href={`/songs/${s.id}`}
-                className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition hover:-translate-y-0.5 hover:border-foreground/40"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{s.title}</span>
-                  <span className={smallChip}>{s.statusLabel}</span>
-                  {s.leadLabel && (
-                    <span
-                      className={
-                        s.leadOpen
-                          ? "rounded border border-foreground/50 px-2 py-0.5 text-xs font-medium"
-                          : smallChip
-                      }
-                    >
-                      리드 · {s.leadLabel}
-                    </span>
-                  )}
-                  {s.isNew && (
-                    <span className="rounded border border-border px-2 py-0.5 text-xs">
-                      신규
-                    </span>
-                  )}
-                  {s.mine === "active" && (
-                    <span className="rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-                      {s.isLeader ? "내 곡 · 리더" : "참여 중"}
-                    </span>
-                  )}
-                  {s.mine === "invited" && (
-                    <span className="rounded border border-dashed border-foreground/60 px-2 py-0.5 text-xs">
-                      초대받음
-                    </span>
-                  )}
-                  {s.mine === "requested" && (
-                    <span className="rounded border border-dashed border-foreground/60 px-2 py-0.5 text-xs">
-                      요청 중
-                    </span>
-                  )}
-                  {s.vacant && (
-                    <span className="rounded border border-border px-2 py-0.5 text-xs">
-                      리더 공석
-                    </span>
-                  )}
-                </div>
+        <div className="surface px-5 py-2">
+          <ul className="divide-y divide-border/70">
+            {filtered.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/songs/${s.id}`}
+                  className="-mx-3 flex items-start gap-4 rounded-xl px-3 py-4 hover:bg-muted/70"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                      <span className="text-base font-semibold">{s.title}</span>
+                      <StatusPill tone={statusTone(s.statusLabel)}>
+                        {s.statusLabel}
+                      </StatusPill>
+                      {s.isNew && (
+                        <span
+                          className={
+                            pillCls + " bg-point font-bold text-point-foreground"
+                          }
+                        >
+                          신규
+                        </span>
+                      )}
+                      {s.mine === "invited" && (
+                        <span
+                          className={
+                            pillCls + " bg-point font-bold text-point-foreground"
+                          }
+                        >
+                          초대받음
+                        </span>
+                      )}
+                      {s.mine === "requested" && (
+                        <span className={pillCls + " bg-muted text-foreground/75"}>
+                          요청 중
+                        </span>
+                      )}
+                      {s.mine === "active" &&
+                        (s.isLeader ? (
+                          <RoleMark>리더</RoleMark>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
+                            <Icon name="check" size={12} />
+                            참여 중
+                          </span>
+                        ))}
+                      {s.vacant && (
+                        <span className={pillCls + " bg-muted text-foreground/75"}>
+                          리더 공석
+                        </span>
+                      )}
+                      {s.leadLabel && (
+                        <span
+                          className={
+                            "inline-flex items-center gap-1 text-xs " +
+                            (s.leadOpen
+                              ? "font-semibold text-point-text"
+                              : "text-muted-foreground")
+                          }
+                        >
+                          <Icon name="file" size={12} />
+                          리드 · {s.leadLabel}
+                        </span>
+                      )}
+                    </div>
 
-                <p className="text-sm text-muted-foreground">
-                  리더 {s.vacant ? "공석" : s.leaderName} · 참여자{" "}
-                  {s.participants.length}명
-                  {s.participants.length > 0 &&
-                    ` (${s.participants.join(", ")})`}
-                </p>
-
-                {s.genres.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {s.genres.map((g) => (
-                      <span key={g} className={smallChip}>
-                        {g}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {s.seeking.length > 0 ? (
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">구하는 역할 </span>
-                      <span className="font-medium">
-                        {s.seeking.join(", ")}
-                      </span>
+                    <p className="text-sm text-muted-foreground">
+                      {!s.vacant && <>리더 {s.leaderName}</>}
+                      {!s.vacant && s.genres.length > 0 && " · "}
+                      {s.genres.join(" · ")}
                     </p>
-                  ) : (
-                    <span />
-                  )}
-                  <span className="text-xs text-muted-foreground">
-                    {s.ago} 등록
-                  </span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+
+                    {s.seeking.length > 0 && (
+                      <p className="text-sm">
+                        <span className="text-muted-foreground">
+                          구하는 역할{" "}
+                        </span>
+                        <span className="font-medium">
+                          {s.seeking.join(", ")}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <AvatarStack names={s.participants} />
+                    <span className="text-xs text-muted-foreground">
+                      참여 {s.participants.length}명 · {s.ago} 등록
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </>
   );

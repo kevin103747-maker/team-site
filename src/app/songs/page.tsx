@@ -13,6 +13,7 @@ import {
   type SongCard,
   type SortKey,
 } from "@/components/song-browser";
+import { Icon, btnPrimary } from "@/components/ui";
 
 type SongRow = {
   id: string;
@@ -244,27 +245,33 @@ export default function SongsPage({
   searchParams: Promise<SearchParams>;
 }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">곡 목록</h1>
-        <Link
-          href="/songs/new"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
-        >
-          새 곡 만들기
-        </Link>
-      </div>
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-4">
-            <div className="h-44 animate-pulse rounded-xl bg-muted" />
-            <div className="h-28 animate-pulse rounded-xl bg-muted" />
-            <div className="h-28 animate-pulse rounded-xl bg-muted" />
+    <main>
+      <section className="bg-hero">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-4 px-6 pb-7 pt-7">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">곡 목록</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              참여할 곡을 찾거나 진행 상황을 확인하세요.
+            </p>
           </div>
-        }
-      >
-        <SongList searchParams={searchParams} />
-      </Suspense>
+          <Link href="/songs/new" className={btnPrimary}>
+            <Icon name="plus" size={15} />새 곡 만들기
+          </Link>
+        </div>
+      </section>
+      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-6 py-8">
+        <Suspense
+          fallback={
+            <div className="flex flex-col gap-4">
+              <div className="h-11 animate-pulse rounded-2xl bg-muted" />
+              <div className="h-8 w-2/3 animate-pulse rounded-full bg-muted" />
+              <div className="h-56 animate-pulse rounded-2xl bg-muted" />
+            </div>
+          }
+        >
+          <SongList searchParams={searchParams} />
+        </Suspense>
+      </div>
     </main>
   );
 }
