@@ -1,6 +1,6 @@
 # 팀 작업실 사이트 구조 안내
 
-작성일: 2026-12-28 (Step 11-C 완료 시점, dev 브랜치 커밋 `d50e2b5` 기준)
+작성일: 2026-12-28 (Step 12-A 완료 시점, dev 브랜치 커밋 `67649cb` 기준)
 스택: Next.js 16(App Router) · Supabase(Auth/Postgres/RLS) · Vercel · Tailwind v4
 
 > 이 문서는 "어디를 고치면 무엇이 바뀌는지" 찾기 위한 지도입니다.
@@ -34,6 +34,8 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 6. 목록을 읽을 때는 `src/lib/fetch-all.ts`의 `fetchAll`을 씁니다. Supabase는 한 번에 1,000행까지만 주고 오류 없이 잘라 버리기 때문입니다. `fetchAll`에 넘기는 조회에는 `order(...)`가 반드시 있어야 합니다.
 7. 리드의 "코드"와 "공개 등급"은 저장하지 않습니다. 해당 회사 관리용 항목이고 외부 반출 금지로 협의된 사항입니다. 리드 제공처 이름과 피칭 제출처 이름·메모는 활동 로그에도 남기지 않습니다.
 8. 곡 목록에는 리드 제목·제공처를 보여주지 않고 마감 배지만 보여줍니다. 제공처는 리드 상세에서만 보입니다.
+9. 멤버 정보 읽기: `profiles` 직접 읽기는 본인과 관리자 이상만 가능합니다(0012). 다른 멤버의 이름이 필요한 화면은 `profiles`를 직접 읽지 말고 `member_directory()`(id·닉네임·권한·상태만 반환)를 `rpc`로 부릅니다.
+10. Discord ID 처리(2026-12-28 결정): 화면에는 닉네임만 표시합니다. 기록 표의 `*_discord_id` 컬럼은 증빙용으로 그대로 저장합니다. 일반 멤버가 API로 직접 읽을 수 있다는 것을 시험으로 확인했습니다(`song_members`, `songs`, `leads`). 합의·샘플·피칭 표는 시험하지 않았습니다. 막으려면 내보내기를 어드민 전용 함수로 바꾸는 작업(12-B)이 필요한데, 지금은 보류했습니다. OT에서 "화면에는 닉네임만 보이지만 기록에는 Discord ID가 함께 저장된다"고 안내합니다.
 
 ## 2. 화면(주소)별 파일
 
@@ -41,7 +43,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 |---|---|---|
 | `/` | `src/app/page.tsx`, `src/lib/dashboard.ts`, `dashboard-leads.ts`, `dashboard-pitches.ts` | 홈: 확인할 것(초대·참여 요청·합의·샘플·오래된 피칭), 진행 중인 리드, 내 곡(피칭·채택 수), 참여할 만한 곡 |
 | `/login` | `src/app/login/page.tsx`, `login-button`, `login-error` | Discord 로그인 |
-| `/auth/callback` | `src/app/auth/callback/route.ts` | 로그인 후 돌아오는 처리 |
+| `/auth/callback` | `src/app/auth/callback/route.ts` | 로그인 후 돌아오는 처리. 로그인 직후 `refresh_my_profile()`을 불러 Discord 닉네임을 반영(실패해도 로그인은 진행) |
 | `/consent` | `src/app/consent/page.tsx`, `actions.ts`, `consent-form` | 운영방침 동의 |
 | `/pending` | `src/app/pending/page.tsx` | 승인 대기·거절 안내 |
 | `/policy` | `src/app/policy/page.tsx`, `markdown.tsx` | 현재 운영방침 열람(마크다운 표시, 목차) |
@@ -101,6 +103,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `0009_inactive.sql` | inactive_user_ids(), leave_song 수정(비활성은 남은 참여자로 안 셈) |
 | `0010_leads.sql` | leads(요청 곡·체크리스트 포함), lead_views(열람 기록), songs.lead_id·lead_track_no, create/update/delete_lead, set_lead_closed, record_lead_view, create_song_with_lead, set_song_lead |
 | `0011_pitches.sql` | song_pitches, song_pitch_events, record_pitch, add_pitch_event. 제출 시점의 참여자·샘플·합의 확인 현황을 스냅샷으로 저장. 곡당 100건, 피칭당 이벤트 30개 제한 |
+| `0012_profile_privacy.sql` | `profiles` 직접 읽기를 본인+관리자 이상으로 축소, `member_directory()`(멤버용 닉네임 목록), `refresh_my_profile()`(로그인 때 닉네임 갱신, 바뀌면 `name_changed` 로그) |
 
 참고: `lead_views`와 `song_pitches.lead_id`에는 외래키를 걸지 않았습니다. 삭제할 수 없는 표가 리드 삭제를 막지 않게 하려는 의도입니다.
 
@@ -116,6 +119,8 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - 내보내기 대상 표: `lib/export.ts`의 목록과 `docs/MONTHLY-BACKUP.md` 4번의 대조 SQL은 표를 추가할 때 함께 갱신해야 합니다.
 - 권한 이름·단계를 바꾸면 `session.ts`의 rank와 라벨, 0001의 CHECK 제약, 모든 `is_*` 함수가 연결됩니다.
 - 선택 목록 항목이 쓰이는 곳: 곡(장르·상태·구하는 역할·참여 역할), 샘플(소재 종류·라이선스·사용 방식). 사용 중인 항목은 삭제되지 않고 비활성만 가능합니다.
+- 멤버 이름 목록: 곡 상세(`songs/[id]/page.tsx`)의 초대 후보·리더 이름·양도 후보와 피칭 탭(`pitch-section.tsx`)의 진행자 후보는 `member_directory()`를 씁니다. 이 함수가 돌려주는 열을 바꾸면 두 화면이 함께 영향을 받습니다.
+- 닉네임 갱신: `auth/callback/route.ts`와 DB의 `refresh_my_profile()`이 연결됩니다. 기록 표의 `*_name` 열은 당시 이름을 그대로 보존하므로 갱신 대상이 아닙니다.
 
 ## 6. 큰 파일 (수정 시 주의)
 
@@ -141,21 +146,30 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - 푸시한 뒤에는 GitHub에서 최신 커밋이 올라갔는지 확인합니다. (푸시가 조용히 안 되는 경우가 있었음)
 - 운영방침 새 버전은 한 번 게시하면 수정·삭제가 안 되므로, 시험용으로 게시하지 않습니다.
 - 월간 백업은 `docs/MONTHLY-BACKUP.md`를 따릅니다.
+- SQL 파일을 저장소에 올린 것과 Supabase SQL Editor에서 실행한 것은 별개입니다. 실행한 뒤에는 반드시 10번 점검 쿼리로 확인합니다. (2026-12-28: 시험 중에 `0010`이 DB에 없는 것을 발견함)
+- SQL Editor의 `Success. No rows returned`는 "실행 성공"일 때도, 확인 쿼리의 결과가 0줄일 때도 똑같이 나옵니다. 확인 쿼리는 `count(*)`처럼 숫자로 돌려받게 짜서 구분합니다.
+- SQL을 실행하기 전에 SQL Editor 왼쪽 위의 프로젝트 ID가 `.env.local`의 `NEXT_PUBLIC_SUPABASE_URL` 앞부분과 같은지 확인합니다.
 
 ## 8. 알려진 빈칸·남은 일
 
 - [x] `supabase/migrations/0005_agreements.sql` 저장소에 추가 (DB 정의로 복원)
 - [x] 월간 백업 절차 문서 (`docs/MONTHLY-BACKUP.md`)
+- [x] 이름이 바뀐 계정 처리: `refresh_my_profile()`이 로그인 때 닉네임 갱신 (0012, 함수 동작은 시험함)
+- [x] `profiles` 열람 범위: 본인+관리자 이상으로 축소, 멤버용은 `member_directory()` (0012, 시험함)
+- [x] Discord ID 처리: 그대로 두기로 결정, 12-B 보류 (1번 원칙 10 참고)
+- [ ] 실제 Discord 닉네임을 바꾼 뒤 다시 로그인해서 사이트 이름이 바뀌고 `name_changed` 로그가 생기는지 확인 (Supabase가 로그인 때 최신 이름을 채워 주는지는 아직 확인 못 함)
+- [ ] 화면 확인: 홈, `/leads`(리드 등록·열람 기록), 곡 상세 피칭 탭. 연결된 DB에 `0010`이 2026-12-28에야 적용되었으므로 그 전에는 이 화면들을 제대로 본 적이 없을 수 있음
+- [ ] Vercel의 `NEXT_PUBLIC_SUPABASE_URL`이 `.env.local`과 같은 프로젝트를 가리키는지 확인 (프리뷰·프로덕션 각각)
 - [ ] 운영방침 문서 2개를 `docs/`에 보관
 - [ ] 기본 SVG 5개(`public/file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`) 사용 여부 확인 후 정리
-- [ ] 이름이 바뀐 계정(Discord 닉네임 변경) 처리 정책
-- [ ] `profiles` 열람 범위 결정 (보안 검토에서 남은 항목)
-- [ ] 팀 이름이 정해지면 `0012`: 피칭 복사본에 `팀명(활동명)` 크레딧, AI 사용 도구 내역 추가
+- [ ] 팀 이름이 정해지면 `0013`: 피칭 복사본에 `팀명(활동명)` 크레딧, AI 사용 도구 내역 추가
 - [ ] 서비스 시작 전: `dev` → `main` 병합
-- [ ] 서비스 시작 전: 새 Supabase 프로젝트 만들고 SQL `0001`~`0011`을 번호 순서대로 실행
+- [ ] 서비스 시작 전: 새 Supabase 프로젝트로 옮길 경우 SQL `0001`~`0012`를 번호 순서대로 실행하고 10번 점검 쿼리로 확인
   - `0005`는 운영 DB 정의를 조회해 복원한 파일이고, 열람 규칙 2개는 추정입니다. 새 DB에서 처음 실행되는 것이므로, 실행 후 오류가 없는지와 `0006` 이후가 이어서 실행되는지 확인합니다.
   - 환경변수(Supabase URL·키)는 Vercel의 Production 적용 환경에도 넣어야 합니다. 예전에 적용 환경 문제로 "Internal Server Error"가 난 적이 있습니다.
   - Discord 로그인의 Redirect URL도 새 주소로 맞춥니다.
+
+현재 연결된 DB: `0001`~`0012` 적용 확인 (2026-12-28 점검). `0010`이 빠져 있던 것을 시험 중 발견해 적용했습니다.
 
 ## 9. 시험하려고 바꿨다가 되돌려야 하는 값
 
@@ -165,3 +179,40 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `src/lib/dashboard-pitches.ts` | `const STALE_DAYS = 30;` | `0`으로 낮춰 알림 확인 | 그대로 두면 모든 제출됨 피칭이 알림으로 뜸 |
 
 커밋 스크립트가 두 값을 확인하고, 틀리면 커밋을 중단합니다.
+
+## 10. DB 적용 점검 쿼리 (SQL 실행 후, 새 DB로 옮긴 후 실행)
+
+Supabase SQL Editor에 붙여 넣어 실행합니다. 6줄이 나오고 모든 줄의 `value`가 `expected`와 같으면 `0001`~`0012`가 모두 적용된 것입니다. 줄이 모자라거나 값이 다르면 그 줄에 해당하는 SQL 파일이 빠졌다는 뜻입니다. 표를 추가하는 SQL을 실행할 때는 `expected`를 함께 고칩니다.
+
+```sql
+select '표 20개' as item, count(*)::text as value, '20' as expected
+  from pg_tables where schemaname = 'public'
+union all
+select '리드·피칭 표 4개 (RLS 켜짐)', count(*)::text, '4'
+  from pg_tables
+ where schemaname = 'public' and rowsecurity
+   and tablename in ('leads', 'lead_views', 'song_pitches', 'song_pitch_events')
+union all
+select '함수 14개 (0010·0011·0012)', count(*)::text, '14'
+  from pg_proc
+ where pronamespace = 'public'::regnamespace
+   and proname in ('create_lead', 'update_lead', 'set_lead_closed', 'delete_lead',
+                   'record_lead_view', 'create_song_with_lead', 'set_song_lead',
+                   'record_pitch', 'add_pitch_event',
+                   '_pitch_participants', '_pitch_samples', '_pitch_agreements',
+                   'member_directory', 'refresh_my_profile')
+union all
+select 'songs 새 컬럼 2개', count(*)::text, '2'
+  from information_schema.columns
+ where table_schema = 'public' and table_name = 'songs'
+   and column_name in ('lead_id', 'lead_track_no')
+union all
+select '보호 트리거 3개', count(*)::text, '3'
+  from pg_trigger
+ where not tgisinternal
+   and tgname in ('lead_views_guard', 'song_pitches_immutable', 'song_pitch_events_immutable')
+union all
+select 'profiles 규칙: 관리자 O, 멤버 X', (qual like '%is_manager%' and qual not like '%is_member%')::text, 'true'
+  from pg_policies
+ where schemaname = 'public' and tablename = 'profiles' and policyname = 'profiles_select';
+```
