@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAccess, roleLabel } from "@/lib/auth/session";
 import { loadDashboard } from "@/lib/dashboard";
 import { loadLeadItems } from "@/lib/dashboard-leads";
+import { loadPitchSummary } from "@/lib/dashboard-pitches";
 
 const cardCls =
   "flex flex-col gap-3 rounded-xl border border-border bg-card p-5";
@@ -36,8 +37,42 @@ async function HomeContent() {
     loadLeadItems(userId),
   ]);
 
-  const shownTodos = todos.slice(0, MAX_TODOS);
-  const hiddenTodoCount = todos.length - shownTodos.length;
+  // 피칭 현황: 내가 참여 중인 곡만 조회합니다
+  const mySongIds = mySongs.map((s) => s.id);
+  const myLeaderSongIds = new Set(
+    mySongs.filter((s) => s.isLeader).map((s) => s.id)
+  );
+  const pitchSummary = await loadPitchSummary(
+    userId,
+    mySongIds,
+    myLeaderSongIds
+  );
+
+  const songTitleById = new Map(mySongs.map((s) => [s.id, s.title]));
+  const pitchTodos = [...pitchSummary.staleBySong.values()]
+    .flat()
+    .sort((a, b) => b.days - a.days)
+    .map((p) => ({
+      key: p.key,
+      href: `/songs/${p.songId}?tab=pitches`,
+      label: "피칭",
+      title: `${songTitleById.get(p.songId) ?? "곡"} · ${p.targetName}`,
+      detail: `제출 후 ${p.days}일째 결과 기록이 없습니다.`,
+    }));
+  const allTodos = [...todos, ...pitchTodos];
+
+  const mySongsWithPitch = mySongs.map((s) => {
+    const c = pitchSummary.countsBySong.get(s.id);
+    return {
+      ...s,
+      pitchCount: c?.total ?? 0,
+      acceptedCount: c?.accepted ?? 0,
+      todoCount: s.todoCount + (pitchSummary.staleBySong.get(s.id)?.length ?? 0),
+    };
+  });
+
+  const shownTodos = allTodos.slice(0, MAX_TODOS);
+  const hiddenTodoCount = allTodos.length - shownTodos.length;
 
   return (
     <>
@@ -65,7 +100,7 @@ async function HomeContent() {
       </div>
 
       <section className={cardCls}>
-        <SectionTitle title="확인할 것" count={todos.length} />
+        <SectionTitle title="확인할 것" count={allTodos.length} />
         {shownTodos.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             지금 확인할 항목이 없습니다.
@@ -154,13 +189,13 @@ async function HomeContent() {
 
       <section className={cardCls}>
         <SectionTitle title="내 곡" />
-        {mySongs.length === 0 ? (
+        {mySongsWithPitch.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             아직 참여 중인 곡이 없습니다. 아래에서 참여할 곡을 찾아보세요.
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">
-            {mySongs.map((s) => (
+            {mySongsWithPitch.map((s) => (
               <li key={s.id}>
                 <Link
                   href={`/songs/${s.id}`}
@@ -171,6 +206,12 @@ async function HomeContent() {
                   {s.isLeader && (
                     <span className="rounded border border-border px-2 py-0.5 text-xs">
                       리더
+                    </span>
+                  )}
+                  {s.pitchCount > 0 && (
+                    <span className={chipCls}>
+                      피칭 {s.pitchCount}
+                      {s.acceptedCount > 0 && ` · 채택 ${s.acceptedCount}`}
                     </span>
                   )}
                   {s.todoCount > 0 && (

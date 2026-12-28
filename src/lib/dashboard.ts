@@ -343,6 +343,8 @@ export async function loadDashboard(
       statusLabel: labelOf.get(s.status_id) ?? "-",
       isLeader: s.leader_id === userId,
       todoCount: todoCountBySong.get(s.id) ?? 0,
+      pitchCount: 0,
+      acceptedCount: 0,
     }));
 
   // ---- 참여할 만한 곡 ----
