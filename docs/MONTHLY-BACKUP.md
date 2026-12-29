@@ -49,10 +49,15 @@ union all select 'song_samples', count(*) from public.song_samples
 union all select 'song_sample_confirms', count(*) from public.song_sample_confirms
 union all select 'song_agreements', count(*) from public.song_agreements
 union all select 'song_agreement_confirms', count(*) from public.song_agreement_confirms
+union all select 'song_pitches', count(*) from public.song_pitches
+union all select 'song_pitch_events', count(*) from public.song_pitch_events
+union all select 'leads', count(*) from public.leads
+union all select 'lead_views', count(*) from public.lead_views
 union all select 'record_hide_events', count(*) from public.record_hide_events;
 ```
 
 - `activity_log`는 DB가 파일보다 1 많은 것이 정상입니다. 이번 내보내기 자체의 기록이 파일을 만든 뒤에 남기 때문입니다.
+- `songs`는 삭제 표시된 곡까지 포함해서 세므로, 파일(`export_songs`)과 같아야 합니다. 다르면 삭제된 곡이 파일에서 빠졌다는 뜻입니다.
 - 다른 표는 같아야 합니다. 그 사이에 다른 멤버가 기록을 올렸다면 조금 다를 수 있습니다. 그때는 조용한 시간에 다시 받습니다.
 - 그 외의 차이(특히 `profiles`나 숨김 관련 표)는 어드민 계정이 읽지 못하는 행이 있다는 뜻일 수 있으니, 그대로 두지 말고 확인합니다.
 
