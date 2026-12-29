@@ -123,7 +123,7 @@ export function currentStatus(events: PitchEvent[]): PitchEventType {
 }
 
 // 외부 제출 양식에 붙여넣기 좋은 글.
-// 내부 메모·증빙 위치·합의 확인 현황은 넣지 않습니다.
+// 내부 메모·근거 자료 위치·합의 확인 현황은 넣지 않습니다.
 export function buildCopyText(songTitle: string, p: Pitch): string {
   const parts = snapParticipants(p);
   const samples = snapSamples(p);

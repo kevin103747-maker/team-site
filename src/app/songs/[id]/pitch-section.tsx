@@ -336,7 +336,7 @@ export async function PitchSection({
                     ? `${lead.title} · ${deadlineLabel(lead, now)}`
                     : "리드 연결됨",
               ],
-              ["증빙 위치", p.proof_location],
+              ["근거 자료 위치", p.proof_location],
               ["메모", p.note],
             ];
 
@@ -359,7 +359,7 @@ export async function PitchSection({
                   </span>
                 </div>
 
-                <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[6rem_1fr]">
+                <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[7rem_1fr]">
                   {rows
                     .filter(([, v]) => v !== null && v !== "")
                     .map(([k, v]) => (
@@ -443,7 +443,7 @@ export async function PitchSection({
                 <div className="flex flex-wrap items-center gap-2">
                   <CopyButton text={buildCopyText(song.title, p)} />
                   <span className="text-xs text-muted-foreground">
-                    메모·증빙 위치·합의 현황은 복사되지 않습니다.
+                    메모·근거 자료 위치·합의 현황은 복사되지 않습니다.
                   </span>
                 </div>
 

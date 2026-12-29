@@ -117,7 +117,7 @@ export function SampleFields({
   const initProof = [
     d?.terms_url ? "약관 링크" : "",
     d?.license_checked_on ? `확인일 ${d.license_checked_on}` : "",
-    d?.proof_location ? "증빙 위치" : "",
+    d?.proof_location ? "근거 자료 위치" : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -229,7 +229,7 @@ export function SampleFields({
                 String(fd.get("checked_on") ?? "")
                   ? `확인일 ${String(fd.get("checked_on"))}`
                   : "",
-                String(fd.get("proof") ?? "").trim() ? "증빙 위치" : "",
+                String(fd.get("proof") ?? "").trim() ? "근거 자료 위치" : "",
               ]
                 .filter(Boolean)
                 .join(", ")
@@ -257,7 +257,7 @@ export function SampleFields({
                 />
               </label>
               <label className={smallLabel}>
-                <span className={smallLabelText}>증빙 위치</span>
+                <span className={smallLabelText}>근거 자료 위치</span>
                 <input
                   name="proof"
                   maxLength={500}

@@ -162,7 +162,7 @@ export function PitchForm({
           </FieldRow>
 
           <FieldRow
-            title="증빙 위치"
+            title="근거 자료 위치"
             hint="예: 보낸 메일함, Discord 메시지 링크"
             emptyText="없음"
             initialSummary={initProof}
@@ -171,7 +171,7 @@ export function PitchForm({
           >
             <input
               name="proof"
-              aria-label="증빙 위치"
+              aria-label="근거 자료 위치"
               maxLength={500}
               defaultValue={one("proof", "")}
               className={inputCls}

@@ -95,7 +95,7 @@ function SampleDetails({
         )}
       </>,
     ],
-    ["증빙 위치", s.proof_location],
+    ["근거 자료 위치", s.proof_location],
     ["사용 위치", s.used_at],
     ["사용 방식", label(s.usage_id)],
     ["반영 버전", s.song_version],
