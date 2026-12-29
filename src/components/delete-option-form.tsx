@@ -17,7 +17,7 @@ export function DeleteOptionForm({ id, label }: { id: string; label: string }) {
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         placeholder={`삭제하려면 "${label}" 입력`}
-        className="w-56 rounded-lg border border-border bg-background px-3 py-1.5 text-sm"
+        className="w-56 field rounded-lg px-3 py-1.5 text-sm"
       />
       <button
         type="submit"

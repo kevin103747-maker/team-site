@@ -17,7 +17,7 @@ export function DeleteLeadForm({ id, title }: { id: number; title: string }) {
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         placeholder="삭제하려면 리드 제목을 그대로 입력"
-        className="w-72 max-w-full rounded-xl border border-border bg-background px-3 py-1.5 text-sm"
+        className="w-72 max-w-full field px-3 py-1.5 text-sm"
       />
       <button
         type="submit"

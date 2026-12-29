@@ -54,7 +54,7 @@ type TabKey = (typeof tabs)[number]["key"];
 const smallBtn =
   "inline-flex items-center rounded-lg border border-foreground/25 px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50";
 const inputCls =
-  "rounded-lg border border-border bg-background px-3 py-1.5 text-sm";
+  "field rounded-lg px-3 py-1.5 text-sm";
 
 async function SettingsPanel({
   searchParams,

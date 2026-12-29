@@ -5,7 +5,7 @@ import { publishPolicyAction } from "@/app/admin/policy/actions";
 import { btnPrimary } from "@/components/ui";
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 
 export function PolicyPublishForm({
   initialTitle,

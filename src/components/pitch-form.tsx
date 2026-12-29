@@ -10,7 +10,7 @@ type Handler = { id: string; name: string };
 type LeadOpt = { id: number; label: string };
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 const labelCls = "flex flex-col gap-1.5 text-sm font-medium";
 const hintCls = "text-xs font-normal text-muted-foreground";
 

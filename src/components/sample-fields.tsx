@@ -28,7 +28,7 @@ type Defaults = {
 };
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 const hintCls = "text-xs font-normal text-muted-foreground";
 const smallLabel = "flex flex-col gap-1 text-sm";
 const smallLabelText = "text-xs font-medium text-muted-foreground";
@@ -70,7 +70,7 @@ function Chips({
               onChange={() => onPick?.(String(o.id))}
               className="peer sr-only"
             />
-            <span className="inline-block rounded-full border border-border bg-background px-3.5 py-1.5 text-sm text-muted-foreground transition hover:border-foreground/40 hover:text-foreground peer-checked:border-point peer-checked:bg-point/20 peer-checked:font-medium peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+            <span className="inline-block rounded-full border border-control bg-field px-3.5 py-1.5 text-sm text-muted-foreground transition hover:border-foreground/40 hover:text-foreground peer-checked:border-point peer-checked:bg-point/20 peer-checked:font-medium peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
               {o.label}
             </span>
           </label>

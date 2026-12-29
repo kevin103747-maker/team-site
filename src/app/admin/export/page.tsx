@@ -114,7 +114,7 @@ async function ExportPanel() {
           <select
             name="table"
             aria-label="내보낼 표"
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            className="field rounded-lg px-3 py-2 text-sm"
           >
             {exportTables.map((t) => (
               <option key={t.key} value={t.key}>

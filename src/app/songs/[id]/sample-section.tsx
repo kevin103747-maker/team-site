@@ -51,7 +51,7 @@ type Confirm = {
 const primaryBtn =
   "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 const versionCls =
   "rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75";
 

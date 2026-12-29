@@ -124,7 +124,7 @@ function MemberRow({
                 name="role"
                 defaultValue={m.role}
                 aria-label="권한"
-                className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+                className="field rounded-lg px-2 py-1.5 text-sm"
               >
                 <option value="member">멤버</option>
                 <option value="manager">관리자</option>

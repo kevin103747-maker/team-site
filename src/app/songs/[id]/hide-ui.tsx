@@ -22,7 +22,7 @@ export async function loadHidden(songId: string): Promise<HiddenRec[]> {
 const subtleBtn =
   "inline-flex items-center justify-center rounded-xl border border-foreground/25 px-3.5 py-1.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50";
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 
 function fmt(iso: string): string {
   return new Intl.DateTimeFormat("ko-KR", {

@@ -15,7 +15,7 @@ type TrackInit = LeadFormInitial["tracks"][number];
 const MAX_TRACKS = 10;
 const MAX_REFS = 5;
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 const cardCls = "surface flex flex-col gap-5 p-5";
 const labelCls = "flex flex-col gap-1.5 text-sm font-medium";
 const hintCls = "text-xs font-normal text-muted-foreground";

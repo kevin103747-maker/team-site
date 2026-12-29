@@ -13,7 +13,7 @@ export type LeadOption = {
 };
 
 const selectCls =
-  "rounded-xl border border-border bg-background px-3 py-1.5 text-sm";
+  "field px-3 py-1.5 text-sm";
 
 export function LeadChangeForm({
   songId,

@@ -111,9 +111,9 @@ const primaryBtn =
 const subtleBtn =
   "rounded-xl border border-border px-3.5 py-1.5 text-sm text-foreground/75 hover:bg-muted hover:text-foreground disabled:opacity-50";
 const selectCls =
-  "rounded-xl border border-border bg-background px-3 py-1.5 text-sm";
+  "field px-3 py-1.5 text-sm";
 const inputCls =
-  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+  "w-full field px-3 py-2 text-sm";
 const subBox = "rounded-xl bg-muted/60 p-3";
 
 async function SongContent({

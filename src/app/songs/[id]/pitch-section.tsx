@@ -40,7 +40,7 @@ type AgreeMini = {
 };
 
 const inputCls =
-  "rounded-xl border border-border bg-background px-3 py-1.5 text-sm";
+  "field px-3 py-1.5 text-sm";
 
 function todayKst(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(
