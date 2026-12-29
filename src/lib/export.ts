@@ -15,7 +15,12 @@ export const exportTables: ExportTable[] = [
   { key: "consents", label: "동의 기록", order: ["id"] },
   { key: "activity_log", label: "활동 로그", order: ["id"] },
   { key: "config_options", label: "선택 목록", order: ["id"] },
-  { key: "songs", label: "곡", order: ["id"] },
+  {
+    key: "songs",
+    label: "곡",
+    rpc: "export_songs",
+    order: ["id"],
+  },
   { key: "song_genres", label: "곡 장르", order: ["song_id", "option_id"] },
   {
     key: "song_seeking_roles",
