@@ -3,39 +3,43 @@
 /* 사용자가 고른 테마(.dark 클래스)에 맞춰 dark: 스타일이 적용되도록 설정 */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* 라이트 모드: 아주 약하게 따뜻한 흑백 */
+/* 라이트 모드: 따뜻한 종이색 바탕. 색 띠는 쓰지 않고 한 색으로 통일 */
 :root {
   color-scheme: light;
-  --background: #f3f2f0;
-  --hero: #f4e8db; /* 상단바·인사말 영역 */
+  --background: #f6f3ee;
+  --hero: #f6f3ee; /* 바탕과 같은 값. 띠가 생기지 않게 함 */
   --foreground: #1b1a18;
   --card: #ffffff;
-  --muted: #ebe9e5;
+  --muted: #ece8e1;
   --muted-foreground: #6a665f;
-  --border: #dcd9d4;
+  --border: #e2ddd5; /* 카드·구분선용. 약하게 */
+  --field: #faf8f5; /* 입력란 안쪽 */
+  --control-border: #8e8a83; /* 입력란·칩 테두리. 흰 카드 대비 약 3.4:1 */
   --accent: #2a2826;
   --accent-foreground: #ffffff;
   --ring: #2a2826;
   --point: #f08a3c;
   --point-foreground: #2b1403;
   --point-text: #b3500a;
-  --shadow-card: 0 1px 2px rgb(40 30 20 / 0.05),
-    0 6px 18px rgb(40 30 20 / 0.05);
+  --shadow-card: 0 1px 2px rgb(40 30 20 / 0.06),
+    0 8px 24px rgb(40 30 20 / 0.07);
 }
 
-/* 다크 모드: 살짝 따뜻한 검정 */
+/* 다크 모드: 차가운 짙은 회색. 바탕 < 카드 < 눌린 면 순으로 밝아짐 */
 .dark {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --hero: #111111;
-  --foreground: #f5f5f5;
-  --card: #161616;
-  --muted: #1f1f1f;
-  --muted-foreground: #a3a3a3;
-  --border: #2a2a2a;
-  --accent: #f5f5f5;
-  --accent-foreground: #0a0a0a;
-  --ring: #f5f5f5;
+  --background: #101216;
+  --hero: #101216;
+  --foreground: #ececef;
+  --card: #1c2026;
+  --muted: #262b32;
+  --muted-foreground: #9aa0a8;
+  --border: #2d333b;
+  --field: #14171b; /* 카드보다 어둡게 가라앉은 입력란 */
+  --control-border: #6f737a; /* 카드 대비 약 3.4:1 */
+  --accent: #ececef;
+  --accent-foreground: #101216;
+  --ring: #ececef;
   --point: #ff9158;
   --point-foreground: #1a0e06;
   --point-text: #ffa66f;
@@ -51,6 +55,8 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-field: var(--field);
+  --color-control: var(--control-border);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
@@ -96,11 +102,26 @@ body {
 }
 
 @layer components {
-  /* 카드 면: 테두리 대신 은은한 그림자 */
+  /* 카드 면: 라이트는 그림자, 다크는 얇은 테두리 */
   .surface {
     background: var(--card);
     border-radius: 1rem;
     box-shadow: var(--shadow-card);
+  }
+
+  /* 입력란: 안쪽은 살짝 가라앉고, 테두리는 또렷하게(3:1 이상) */
+  .field {
+    background: var(--field);
+    color: var(--foreground);
+    border: 1px solid var(--control-border);
+    border-radius: 0.75rem;
+  }
+  .field::placeholder {
+    color: var(--muted-foreground);
+  }
+  .field:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   /* 화면이 열릴 때 살짝 떠오르는 움직임. style={{ "--i": 순서 }}로 순서를 줌 */
