@@ -27,7 +27,7 @@ const SHOW_SIDE = 3;
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
 const tagCls =
-  "shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground/75";
+  "shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground";
 const rowCls =
   "group -mx-3 flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-muted/70";
 
@@ -174,7 +174,7 @@ async function HomeContent() {
             <>
               <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
                 지금 먼저 할 일
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                   {firstTodo.label}
                 </span>
               </p>
@@ -367,7 +367,7 @@ async function HomeContent() {
                     <Link href={`/leads/${l.id}`} className={rowCls}>
                       <span className="flex min-w-0 flex-1 items-center gap-2">
                         {l.isNew && (
-                          <span className="shrink-0 rounded-full bg-point px-2 py-0.5 text-[10px] font-bold text-point-foreground">
+                          <span className="shrink-0 rounded-full bg-point px-2 py-0.5 text-xs font-bold text-point-foreground">
                             NEW
                           </span>
                         )}
@@ -412,7 +412,7 @@ async function HomeContent() {
                             {c.title}
                           </span>
                           {c.isNew && (
-                            <span className="shrink-0 rounded-full bg-point px-2 py-0.5 text-[10px] font-bold text-point-foreground">
+                            <span className="shrink-0 rounded-full bg-point px-2 py-0.5 text-xs font-bold text-point-foreground">
                               신규
                             </span>
                           )}
@@ -424,7 +424,7 @@ async function HomeContent() {
                         </span>
                       </span>
                       {c.roleMatch && (
-                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground/75">
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
                           <Icon name="check" size={12} />내 역할
                         </span>
                       )}

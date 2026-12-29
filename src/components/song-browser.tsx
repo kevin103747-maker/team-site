@@ -68,7 +68,7 @@ function Chip({
         "rounded-full border px-3 py-1 text-sm font-medium " +
         (active
           ? "border-transparent bg-accent text-accent-foreground"
-          : "border-border bg-card text-foreground/75 hover:border-foreground/40 hover:text-foreground")
+          : "border-border bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground")
       }
     >
       {children}
@@ -94,7 +94,7 @@ function ChipRow({
 }
 
 const pillCls =
-  "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium";
+  "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
 
 export function SongBrowser({
   songs,
@@ -291,7 +291,7 @@ export function SongBrowser({
               />
               장르·역할로 더 찾기
               {moreCount > 0 && (
-                <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">
+                <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-foreground">
                   {moreCount}
                 </span>
               )}
@@ -404,7 +404,7 @@ export function SongBrowser({
                     )}
                     {s.mine === "requested" && (
                       <span
-                        className={pillCls + " bg-muted text-foreground/75"}
+                        className={pillCls + " bg-muted text-muted-foreground"}
                       >
                         요청 중
                       </span>
@@ -452,7 +452,7 @@ export function SongBrowser({
                     (s.isLeader ? (
                       <RoleMark>리더</RoleMark>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                         <Icon name="check" size={12} />
                         참여 중
                       </span>

@@ -241,7 +241,7 @@ export async function PitchSection({
                   <span className="text-sm font-medium">
                     &quot;{s.title}&quot;
                   </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75">
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                     v{s.version}
                   </span>
                   {s.total > 0 && (
@@ -372,7 +372,7 @@ export async function PitchSection({
 
                 {/* 제출 당시 정보 */}
                 <details className="text-sm">
-                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
+                  <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
                     제출 당시 정보 (참여자 {parts.length}명 · 샘플{" "}
                     {samples.length}개)
                   </summary>
@@ -449,7 +449,7 @@ export async function PitchSection({
 
                 {/* 진행 기록 */}
                 <details className="text-sm" open={events.length > 2}>
-                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
+                  <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
                     진행 기록 ({events.length})
                   </summary>
                   <ul className="mt-3 flex flex-col gap-3">

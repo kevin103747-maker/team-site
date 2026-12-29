@@ -180,7 +180,7 @@ export function AvatarStack({
 export type Tone = "gray" | "orange" | "green" | "blue";
 
 const toneCls: Record<Tone, { pill: string; dot: string }> = {
-  gray: { pill: "bg-muted text-foreground/80", dot: "bg-foreground/40" },
+  gray: { pill: "bg-muted text-foreground", dot: "bg-foreground/40" },
   orange: {
     pill: "bg-orange-100 text-orange-900 dark:bg-orange-400/15 dark:text-orange-200",
     dot: "bg-orange-500",
@@ -228,7 +228,7 @@ export function StatusPill({
 /* 역할(리더 등): 배경 없이 작은 깃발 아이콘과 글자 */
 export function RoleMark({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
       <Icon name="flag" size={12} />
       {children}
     </span>
@@ -238,7 +238,7 @@ export function RoleMark({ children }: { children: ReactNode }) {
 /* 권한(어드민 등): 인사말 옆에 두는 작은 칩 */
 export function PermChip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
       {children}
     </span>
   );

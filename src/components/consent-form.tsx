@@ -22,7 +22,7 @@ export function ConsentForm({
       <input type="hidden" name="version" value={version} />
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {title}
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
           {version}
         </span>
       </p>

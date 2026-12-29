@@ -51,7 +51,7 @@ const primaryBtn =
 const inputCls =
   "w-full field px-3 py-2 text-sm";
 const chipCls =
-  "rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75";
+  "rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground";
 
 function fmt(iso: string): string {
   return new Intl.DateTimeFormat("ko-KR", {
@@ -330,7 +330,7 @@ export async function AgreementSection({
 
               {isParticipant && (
                 <details>
-                  <summary className="cursor-pointer text-sm font-medium text-foreground/80 hover:text-foreground">
+                  <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
                     새 버전으로 수정
                   </summary>
                   <InlineAction

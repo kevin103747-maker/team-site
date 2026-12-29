@@ -106,12 +106,12 @@ const nextStep: Partial<Record<TabKey, { to: TabKey; text: string }>> = {
 const card = "surface flex flex-col gap-4 p-5";
 const h2Cls = "text-[15px] font-semibold";
 const chip =
-  "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground/75";
-const pillCls = "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium";
+  "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground";
+const pillCls = "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
 const primaryBtn =
   "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const subtleBtn =
-  "rounded-xl border border-border px-3.5 py-1.5 text-sm text-foreground/75 hover:bg-muted hover:text-foreground disabled:opacity-50";
+  "rounded-xl border border-border px-3.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50";
 const selectCls =
   "field px-3 py-1.5 text-sm";
 const inputCls =
@@ -365,7 +365,7 @@ async function SongContent({
                   (isLeader ? (
                     <RoleMark>내 곡 · 리더</RoleMark>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                       <Icon name="check" size={12} />
                       참여 중
                     </span>
@@ -380,12 +380,12 @@ async function SongContent({
                   </span>
                 )}
                 {myRow?.status === "requested" && (
-                  <span className={pillCls + " bg-muted text-foreground/75"}>
+                  <span className={pillCls + " bg-muted text-muted-foreground"}>
                     요청 중
                   </span>
                 )}
                 {vacant && (
-                  <span className={pillCls + " bg-muted text-foreground/75"}>
+                  <span className={pillCls + " bg-muted text-muted-foreground"}>
                     리더 공석
                   </span>
                 )}
@@ -506,7 +506,7 @@ async function SongContent({
     <Link
       href={tabHref(nextStep[tab]!.to)}
       scroll={false}
-      className="inline-flex items-center gap-1 text-sm font-medium text-foreground/80 hover:text-foreground"
+      className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
     >
       {nextStep[tab]!.text}
       <Icon name="arrow" size={14} />
@@ -783,7 +783,7 @@ async function SongContent({
                       <span>{m.user_display_name}</span>
                       {m.user_id === song.leader_id && (
                         <span
-                          className={pillCls + " bg-muted text-foreground/75"}
+                          className={pillCls + " bg-muted text-muted-foreground"}
                         >
                           리더 공석
                         </span>

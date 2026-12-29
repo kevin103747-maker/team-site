@@ -32,7 +32,7 @@ export default function LoginPage() {
         <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
           {steps.map((s, i) => (
             <li key={s} className="flex items-center gap-1.5">
-              <span className="grid h-5 w-5 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground/75">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
                 {i + 1}
               </span>
               {s}

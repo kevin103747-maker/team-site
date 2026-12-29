@@ -264,7 +264,7 @@ async function LeadContent({
                     <div key={t.no} className="surface flex flex-col gap-3 p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="flex items-center gap-2 font-semibold">
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-foreground/75">
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
                             #{t.no}
                           </span>
                           {t.title}
@@ -289,7 +289,7 @@ async function LeadContent({
                           {genreNames.map((g, i) => (
                             <span
                               key={`${g}-${i}`}
-                              className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/75"
+                              className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
                             >
                               {g}
                             </span>

@@ -56,7 +56,7 @@ export function WelcomeGuide({ userId }: { userId: string }) {
           <ol className="mt-3 flex flex-col gap-2 text-sm">
             {steps.map((s, i) => (
               <li key={s.href} className="flex items-center gap-3">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground/10 text-[11px] font-semibold tabular-nums">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground/10 text-xs font-semibold tabular-nums">
                   {i + 1}
                 </span>
                 <Link
