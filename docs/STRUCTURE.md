@@ -1,12 +1,13 @@
 # 팀 작업실 사이트 구조 안내
 
-작성일: 2026-12-29 (UI-11B 완료 시점, dev 브랜치 커밋 `771aace` 기준)
+작성일: 2026-12-29 (Step 13-C 완료 시점, dev 브랜치)
 스택: Next.js 16(App Router) · Supabase(Auth/Postgres/RLS) · Vercel · Tailwind v4
 
 > 이 문서는 "어디를 고치면 무엇이 바뀌는지" 찾기 위한 지도입니다.
 > 파일을 추가하거나 SQL을 새로 실행할 때마다 한 줄씩 갱신합니다.
 >
-> 확인 범위: 파일 이름은 `771aace` 시점의 `src/components`, `src/lib`, `docs`, `supabase/migrations` 폴더 목록으로 확인했습니다. `src/app` 아래 화면 파일은 이번에 다시 확인하지 않았고, 각 화면의 세부 동작은 이전 단계 작업 기록을 바탕으로 적었습니다. 어긋나는 곳을 발견하면 이 문서를 고칩니다.
+> 확인 범위: 파일 이름은 `771aace` 시점의 `src/components`, `src/lib`, `docs`, `supabase/migrations` 폴더 목록으로 확인했습니다. `src/app` 아래 화면 파일은 이번에 다시 확인하지 않았고, 각 화면의 세부 동작은 이전 단계 작업 기록을 바탕으로 적었습니다. 어긋나는 곳을 발견하면 이 문서를 고칩니다. 13-B·13-C(곡 삭제) 관련 SQL과 파일은 이번에 직접 읽어 반영했습니다.
+
 
 ## 0. 한참 뒤에 돌아왔을 때 (먼저 확인)
 
@@ -38,6 +39,8 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 10. Discord ID 처리(2026-12-28 결정): 화면에는 닉네임만 표시합니다. 기록 표의 `*_discord_id` 컬럼은 증빙용으로 그대로 저장합니다. 일반 멤버가 API로 직접 읽을 수 있다는 것을 시험으로 확인했습니다(`song_members`, `songs`, `leads`). 합의·샘플·피칭 표는 시험하지 않았습니다. 막으려면 내보내기를 어드민 전용 함수로 바꾸는 작업(12-B)이 필요한데, 지금은 보류했습니다. OT에서 "화면에는 닉네임만 보이지만 기록에는 Discord ID가 함께 저장된다"고 안내합니다.
 11. 임시 저장(UI-11A): 곡·리드 등록 중인 내용은 서버로 보내지 않고 이 브라우저 탭 안(`sessionStorage`)에만 남깁니다. 저장 키에 사용자 번호가 들어가고, 24시간이 지나거나 저장·취소·지우기·로그아웃을 하면 지웁니다. 리드의 받은 내용 원문·제공처·요청 곡은 저장하지 않습니다. `localStorage`로 바꾸지 않기로 했습니다.
 12. 화면 모양(색, 입력란, 버튼 위계, 안내 방식)을 바꿀 때는 `docs/DESIGN.md`를 먼저 봅니다.
+13. 곡 삭제는 실제로 지우지 않고 "삭제 표시"입니다(0013). `songs_select` 읽기 규칙이 `deleted_at is null`인 곡만 보여 주므로, 곡 목록·홈·리드 상세·피칭 현황은 코드 수정 없이 삭제된 곡을 건너뜁니다. 삭제는 곡 리더나 어드민이 하고(샘플·합의·피칭 기록이 있거나 다른 참여자가 있으면 어드민만), 복원은 어드민만 합니다. 삭제하면 리드 연결이 풀리고, 복원해도 연결은 돌아오지 않습니다.
+14. 삭제된 곡은 동결됩니다. 수정이 막히고(0013), 새 참여·샘플·합의·피칭 행 추가가 막히고(0013), 샘플 확인·합의 확인·피칭 진행 기록 추가도 막힙니다(0014). 어드민 화면과 내보내기는 읽기 규칙을 우회하는 전용 함수(`deleted_songs()`, `export_songs()`)를 씁니다.
 
 ## 2. 화면(주소)별 파일
 
@@ -66,7 +69,9 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `/admin/settings` | `src/app/admin/settings/page.tsx`, `actions.ts`, `delete-option-form` | 선택 목록 6종 관리 (어드민) |
 | `/admin/policy` | `src/app/admin/policy/page.tsx`, `actions.ts`, `policy-publish-form` | 운영방침 새 버전 게시 (어드민) |
 | `/admin/export` | `src/app/admin/export/page.tsx`, `download/route.ts`, `src/lib/export.ts` | 데이터 내보내기 JSON/CSV와 백업 상태 (어드민) |
-| (어드민 4개 화면 공통) | `src/components/admin-shell.tsx` | 머리띠와 어드민 메뉴 줄(멤버/목록·설정/운영방침 게시/내보내기) |
+| `/admin/deleted-songs` | `src/app/admin/deleted-songs/page.tsx`, `songs/[id]/delete-actions.ts` | 삭제된 곡 목록과 복원 (어드민). `deleted_songs()`를 rpc로 불러 최대 200개 표시 |
+| (곡 삭제 버튼) | `src/components/delete-song-form.tsx`, `songs/[id]/delete-actions.ts`, `songs/[id]/page.tsx` | 곡 상세 개요 탭에서 관리 권한(리더·어드민)일 때만 보임. 사유(선택, 200자)를 적고 삭제. 삭제 후 `/songs`로 이동 |
+| (어드민 5개 화면 공통) | `src/components/admin-shell.tsx` | 머리띠와 어드민 메뉴 줄(멤버/목록·설정/운영방침 게시/내보내기/삭제된 곡) |
 | (곡·리드 등록 직후 안내) | `src/components/next-step-note.tsx`, `songs/[id]/page.tsx`, `leads/[id]/page.tsx` | 주소 끝에 `?welcome=1`이 있고 만든 본인일 때만 안내를 보여 줌. DB는 쓰지 않음 |
 | (샘플 입력 칸) | `src/components/sample-fields.tsx` | 필수 칸(소스 이름·소재 종류·라이선스·사용 방식)을 먼저, 선택 항목은 접힘 줄 |
 | (합의 입력 칸) | `src/components/agreement-fields.tsx` | 분류를 고르면 예시 문장을 채움. `○○`·`(이름)`이 남아 있으면 저장 차단 |
@@ -116,6 +121,8 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `0010_leads.sql` | leads(요청 곡·체크리스트 포함), lead_views(열람 기록), songs.lead_id·lead_track_no, create/update/delete_lead, set_lead_closed, record_lead_view, create_song_with_lead, set_song_lead |
 | `0011_pitches.sql` | song_pitches, song_pitch_events, record_pitch, add_pitch_event. 제출 시점의 참여자·샘플·합의 확인 현황을 스냅샷으로 저장. 곡당 100건, 피칭당 이벤트 30개 제한 |
 | `0012_profile_privacy.sql` | `profiles` 직접 읽기를 본인+관리자 이상으로 축소, `member_directory()`(멤버용 닉네임 목록), `refresh_my_profile()`(로그인 때 닉네임 갱신, 바뀌면 `name_changed` 로그) |
+| `0013_song_delete.sql` | songs에 삭제 표시 칸 4개(`deleted_at`, `deleted_by`, `deleted_by_name`, `delete_reason`), 읽기 규칙에 `deleted_at is null` 추가, 삭제된 곡 수정 차단 트리거, 삭제된 곡에 새 참여·샘플·합의·피칭 행 추가 차단 트리거 4개, `delete_song`, `restore_song`, `deleted_songs`, `export_songs` |
+| `0014_deleted_song_freeze.sql` | 삭제된 곡의 샘플 확인·합의 확인·피칭 진행 기록 추가 차단. 부모 기록을 거쳐 곡을 찾는 트리거 3개와 `_block_child_if_song_deleted()` |
 
 참고: `lead_views`와 `song_pitches.lead_id`에는 외래키를 걸지 않았습니다. 삭제할 수 없는 표가 리드 삭제를 막지 않게 하려는 의도입니다.
 
@@ -138,6 +145,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - 합의 분류 목록: `agreement-fields.tsx`와 `agreement-section.tsx`가 각자 목록을 가지고 있어, 분류를 바꾸면 둘 다 고칩니다. DB의 분류 제약(`0005`)도 함께 봅니다.
 - 입력란 모양: `globals.css`의 `.field`(선택 칩은 `border-control bg-field`)를 모든 입력란이 씁니다. 새 입력란도 같은 클래스를 씁니다.
 - 접힘 줄(`field-row.tsx`)은 `song-form`, `lead-form`, `sample-fields`, `pitch-form`이 함께 씁니다. 모양을 바꾸면 네 곳이 함께 달라집니다.
+- 삭제된 곡: 삭제 여부는 `songs_select` 읽기 규칙 한 곳에서 걸러서, 곡 표를 읽는 화면은 따로 고치지 않았습니다. 곡 표를 읽는 새 화면을 만들 때 어드민 도구가 필요하면 읽기 규칙을 우회하는 함수를 따로 만들어야 합니다. `lib/export.ts`의 곡 표는 `export_songs`를 씁니다. 월간 백업 대조 SQL의 `songs` 행 수에는 삭제된 곡도 포함되므로, 내보내기 파일의 곡 행 수와 같아야 합니다.
 
 ## 6. 큰 파일 (수정 시 주의)
 
@@ -181,18 +189,21 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - [ ] Vercel의 `NEXT_PUBLIC_SUPABASE_URL`이 `.env.local`과 같은 프로젝트를 가리키는지 확인 (프리뷰·프로덕션 각각)
 - [ ] 운영방침 문서 2개를 `docs/`에 보관
 - [x] 기본 SVG 5개(`public/file.svg` 등) 삭제함 (참조 없음 확인 후, 커밋 `6c13bd6`)
-- [ ] 팀 이름이 정해지면 `0013`: 피칭 복사본에 `팀명(활동명)` 크레딧, AI 사용 도구 내역 추가
+- [ ] 팀 이름이 정해지면 `0015`: 피칭 복사본에 `팀명(활동명)` 크레딧, AI 사용 도구 내역 추가
 - [ ] UI-11A(임시 저장)·UI-11B(등록 직후 안내) 화면 시험 결과 확인. 푸시 사실만 확인했고, 시험 결과는 받지 못함
 - [ ] `logout-button.tsx` 등 `user-menu.tsx` 밖의 로그아웃 경로에서도 임시 저장이 지워지는지 확인 (`grep -rn "signOut" src`로 찾기)
 - [ ] 라이트·다크 전체 화면 점검 (UI-10 이후 이상한 곳을 스크린샷으로 모아 한꺼번에 고침)
 - [ ] 그래픽 보강(파형 모티프 등)은 위 점검 결과를 보고 결정
 - [ ] 서비스 시작 전: `dev` → `main` 병합
-- [ ] 서비스 시작 전: 새 Supabase 프로젝트로 옮길 경우 SQL `0001`~`0012`를 번호 순서대로 실행하고 10번 점검 쿼리로 확인
+- [ ] 서비스 시작 전: 새 Supabase 프로젝트로 옮길 경우 SQL `0001`~`0014`를 번호 순서대로 실행하고 10번 점검 쿼리로 확인
   - `0005`는 운영 DB 정의를 조회해 복원한 파일이고, 열람 규칙 2개는 추정입니다. 새 DB에서 처음 실행되는 것이므로, 실행 후 오류가 없는지와 `0006` 이후가 이어서 실행되는지 확인합니다.
   - 환경변수(Supabase URL·키)는 Vercel의 Production 적용 환경에도 넣어야 합니다. 예전에 적용 환경 문제로 "Internal Server Error"가 난 적이 있습니다.
   - Discord 로그인의 Redirect URL도 새 주소로 맞춥니다.
+- [x] 곡 삭제 기능(13-A~13-C): DB 적용·시험, 화면 시험 통과
+- [ ] 삭제된 곡에서 아직 막히지 않은 것: 참여 상태 변경(초대 수락·나가기)과 내 역할 수정. 막았을 때 비활성 멤버 처리 등 기존 흐름이 깨지는지 확인 필요
+- [ ] 삭제된 곡의 샘플·합의·피칭 기록을 참여자가 API로 직접 읽는 것은 가능함(화면에서는 곡 상세가 "찾을 수 없음"). 막으려면 읽기 규칙 3개를 고쳐야 하며 어드민 화면·내보내기 영향 확인 필요
 
-현재 연결된 DB: `0001`~`0012` 적용 확인 (2026-12-28, 10번 점검 쿼리 6줄 모두 통과). `0010`이 빠져 있던 것을 시험 중 발견해 적용했습니다.
+현재 연결된 DB: `0001`~`0014` 적용. `0013`은 확인 쿼리로, `0014`는 트리거·함수 확인과 자동 취소 시험으로 확인했습니다 (2026-12-29). 10번 점검 쿼리(9줄)는 아직 새로 실행하지 않았습니다.
 
 ## 9. 시험하려고 바꿨다가 되돌려야 하는 값
 
@@ -205,7 +216,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 
 ## 10. DB 적용 점검 쿼리 (SQL 실행 후, 새 DB로 옮긴 후 실행)
 
-Supabase SQL Editor에 붙여 넣어 실행합니다. 항상 6줄이 나오고, 6줄 모두 `ok`가 `true`이면 `0001`~`0012`가 모두 적용된 것입니다. `false`인 줄이 있으면 그 줄이 가리키는 SQL 파일이 빠졌거나 일부만 들어간 것이니, 재실행하지 말고 결과 표를 먼저 확인합니다. 표나 함수를 추가하는 SQL을 실행할 때는 `expected`도 함께 고칩니다. (2026-12-28 실행 결과: 6줄 모두 `true`)
+Supabase SQL Editor에 붙여 넣어 실행합니다. 항상 9줄이 나오고, 9줄 모두 `ok`가 `true`이면 `0001`~`0014`가 모두 적용된 것입니다. `false`인 줄이 있으면 그 줄이 가리키는 SQL 파일이 빠졌거나 일부만 들어간 것이니, 재실행하지 말고 결과 표를 먼저 확인합니다. 표나 함수를 추가하는 SQL을 실행할 때는 `expected`도 함께 고칩니다.
 
 ```sql
 select item, value, expected, (value = expected) as ok
@@ -251,6 +262,37 @@ from (
                and policyname = 'profiles_select'),
            '없음'),
          'true'
+  union all
+  select 7, '삭제 곡 함수 7개 (0013·0014)',
+         (select count(*)::text from pg_proc
+           where pronamespace = 'public'::regnamespace
+             and proname in ('delete_song', 'restore_song', 'deleted_songs', 'export_songs',
+                             '_songs_deleted_guard', '_block_if_song_deleted',
+                             '_block_child_if_song_deleted')),
+         '7'
+  union all
+  select 8, '삭제 곡 보호 트리거 8개 (0013·0014)',
+         (select count(*)::text from pg_trigger
+           where not tgisinternal
+             and tgname in ('songs_deleted_guard', 'song_members_block_deleted',
+                            'song_samples_block_deleted', 'song_agreements_block_deleted',
+                            'song_pitches_block_deleted', 'song_sample_confirms_block_deleted',
+                            'song_agreement_confirms_block_deleted',
+                            'song_pitch_events_block_deleted')),
+         '8'
+  union all
+  select 9, 'songs 삭제 칸 4개 + 읽기 규칙 (칸 수/규칙에 deleted_at)',
+         (select count(*)::text from information_schema.columns
+           where table_schema = 'public' and table_name = 'songs'
+             and column_name in ('deleted_at', 'deleted_by', 'deleted_by_name', 'delete_reason'))
+         || '/' ||
+         coalesce(
+           (select (qual like '%deleted_at%')::text
+              from pg_policies
+             where schemaname = 'public' and tablename = 'songs'
+               and policyname = 'songs_select'),
+           '없음'),
+         '4/true' 
 ) t
 order by n;
 ```
