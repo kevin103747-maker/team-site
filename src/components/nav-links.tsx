@@ -11,6 +11,7 @@ const links = [
   { href: "/songs", label: "곡 목록" },
   { href: "/leads", label: "리드" },
   { href: "/policy", label: "운영방침" },
+  { href: "/guide", label: "가이드" },
 ];
 
 export function NavLinks() {

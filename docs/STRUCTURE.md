@@ -52,6 +52,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `/consent` | `src/app/consent/page.tsx`, `actions.ts`, `consent-form` | 운영방침 동의 |
 | `/pending` | `src/app/pending/page.tsx` | 승인 대기·거절 안내 |
 | `/policy` | `src/app/policy/page.tsx`, `markdown.tsx` | 현재 운영방침 열람(마크다운 표시, 목차) |
+| `/guide` | `src/app/guide/page.tsx`, `src/lib/guide-content.ts` | 이용 가이드: 하고 싶은 일별 순서 안내(곡 만들기·샘플·합의·피칭·리드·삭제·막혔을 때). 글은 모두 `guide-content.ts`에 있고 DB는 쓰지 않음. 로그인한 멤버만 볼 수 있음 |
 | `/songs` | `src/app/songs/page.tsx`, `song-browser` | 곡 목록(검색·칩 필터·정렬, 리드 배지) |
 | `/songs/new` | `src/app/songs/new/page.tsx`, `actions.ts`, `song-form`, `lead-picker`, `field-row`, `draft-banner`, `src/lib/draft.ts`, `use-draft.ts` | 새 곡 등록: 제목 한 칸 + 접힘 줄(장르·구하는 역할·내 역할·설명·레퍼런스·Discord 링크), 리드 선택 또는 단독. 쓰던 내용 임시 저장. 등록하면 `/songs/[id]?welcome=1`로 이동 |
 | `/songs/[id]` | `src/app/songs/[id]/page.tsx`, `actions.ts` | 곡 상세 탭 틀. 개요·참여 탭 포함 |
@@ -146,6 +147,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - 입력란 모양: `globals.css`의 `.field`(선택 칩은 `border-control bg-field`)를 모든 입력란이 씁니다. 새 입력란도 같은 클래스를 씁니다.
 - 접힘 줄(`field-row.tsx`)은 `song-form`, `lead-form`, `sample-fields`, `pitch-form`이 함께 씁니다. 모양을 바꾸면 네 곳이 함께 달라집니다.
 - 삭제된 곡: 삭제 여부는 `songs_select` 읽기 규칙 한 곳에서 걸러서, 곡 표를 읽는 화면은 따로 고치지 않았습니다. 곡 표를 읽는 새 화면을 만들 때 어드민 도구가 필요하면 읽기 규칙을 우회하는 함수를 따로 만들어야 합니다. `lib/export.ts`의 곡 표는 `export_songs`를 씁니다. 월간 백업 대조 SQL의 `songs` 행 수에는 삭제된 곡도 포함되므로, 내보내기 파일의 곡 행 수와 같아야 합니다.
+- 이용 가이드 문구: `lib/guide-content.ts`는 화면의 탭·버튼 이름과 동작 규칙(필수 칸, 권한, 30일 알림 등)을 글로 옮긴 것입니다. 화면의 이름이나 규칙을 바꾸면 가이드 문구도 같이 고칩니다.
 
 ## 6. 큰 파일 (수정 시 주의)
 
@@ -202,6 +204,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - [x] 곡 삭제 기능(13-A~13-C): DB 적용·시험, 화면 시험 통과
 - [ ] 삭제된 곡에서 아직 막히지 않은 것: 참여 상태 변경(초대 수락·나가기)과 내 역할 수정. 막았을 때 비활성 멤버 처리 등 기존 흐름이 깨지는지 확인 필요
 - [ ] 삭제된 곡의 샘플·합의·피칭 기록을 참여자가 API로 직접 읽는 것은 가능함(화면에서는 곡 상세가 "찾을 수 없음"). 막으려면 읽기 규칙 3개를 고쳐야 하며 어드민 화면·내보내기 영향 확인 필요
+- [ ] 이용 가이드 문구를 실제 화면의 버튼·탭 이름과 한 번 대조하기 (가이드는 SQL·코드와 작업 기록을 바탕으로 썼고, 화면에서 직접 대조하지는 않음)
 
 현재 연결된 DB: `0001`~`0014` 적용. 10번 점검 쿼리 9줄 모두 통과 (2026-12-29). `0014`는 자동 취소 시험으로도 확인했습니다.
 
