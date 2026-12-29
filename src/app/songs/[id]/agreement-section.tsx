@@ -8,6 +8,7 @@ import {
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
 import { getInactiveIds } from "@/lib/inactive";
 import { Avatar, Icon, StatusPill } from "@/components/ui";
+import { AgreementFields } from "@/components/agreement-fields";
 
 const categories: { value: string; label: string }[] = [
   { value: "share", label: "지분·저작권 배분" },
@@ -65,58 +66,6 @@ function snapshotNames(a: Agreement): string {
     ? a.participants_snapshot
     : [];
   return list.map((e) => e.name).join(", ");
-}
-
-function AgreementFields({ d }: { d?: Agreement }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-xs font-medium text-muted-foreground">
-          분류 *
-        </span>
-        <select
-          name="category"
-          required
-          defaultValue={d?.category ?? ""}
-          className={inputCls}
-        >
-          <option value="" disabled>
-            선택
-          </option>
-          {categories.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-xs font-medium text-muted-foreground">
-          제목 *
-        </span>
-        <input
-          name="title"
-          required
-          maxLength={200}
-          defaultValue={d?.title ?? ""}
-          className={inputCls}
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-xs font-medium text-muted-foreground">
-          합의 내용 *
-        </span>
-        <textarea
-          name="body"
-          required
-          rows={6}
-          maxLength={5000}
-          defaultValue={d?.body ?? ""}
-          className={inputCls}
-        />
-      </label>
-    </div>
-  );
 }
 
 export async function AgreementSection({

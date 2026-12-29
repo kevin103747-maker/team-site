@@ -91,6 +91,15 @@ const tabs = [
   },
 ] as const;
 type TabKey = (typeof tabs)[number]["key"];
+// 각 탭 맨 위에 보여 주는 "다음에 할 일" 안내 (조회 없이 고정 문구)
+const nextStep: Partial<Record<TabKey, { to: TabKey; text: string }>> = {
+  members: { to: "samples", text: "샘플을 썼다면 기록하러 가기" },
+  samples: {
+    to: "agreements",
+    text: "다음: 합의 남기기 (샘플이 없으면 기록 없이 넘어가도 돼요)",
+  },
+  agreements: { to: "pitches", text: "다음: 피칭 기록 남기기" },
+};
 
 const card = "surface flex flex-col gap-4 p-5";
 const h2Cls = "text-[15px] font-semibold";
@@ -467,7 +476,19 @@ async function SongContent({
       </section>
 
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-8">
-        <p className="text-sm text-muted-foreground">{currentTab.desc}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <p className="text-sm text-muted-foreground">{currentTab.desc}</p>
+  {nextStep[tab] && (
+    <Link
+      href={tabHref(nextStep[tab]!.to)}
+      scroll={false}
+      className="inline-flex items-center gap-1 text-sm font-medium text-foreground/80 hover:text-foreground"
+    >
+      {nextStep[tab]!.text}
+      <Icon name="arrow" size={14} />
+    </Link>
+  )}
+</div>
 
         {/* ---------- 개요 ---------- */}
         {tab === "overview" && (
