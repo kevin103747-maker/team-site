@@ -271,48 +271,59 @@ async function HomeContent() {
               </SeeAll>
             }
           />
-          <div className="surface mt-3 px-5 py-2">
-            {shownSongs.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">
-                아직 참여 중인 곡이 없습니다. 아래에서 참여할 곡을 찾아보거나
-                새 곡을 등록해 보세요.
+          {shownSongs.length === 0 ? (
+            <div className="mt-4 flex flex-col items-start gap-3">
+              <p className="text-sm text-muted-foreground">
+                아직 참여 중인 곡이 없어요. 새 곡을 시작하거나, 아래에서 참여할
+                곡을 찾아보세요.
               </p>
-            ) : (
-              <ul className="divide-y divide-border/70">
-                {shownSongs.map((s) => (
-                  <li key={s.id}>
-                    <Link href={`/songs/${s.id}`} className={rowCls}>
-                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <span className="truncate text-base font-semibold">
+              <Link href="/songs/new" className={btnPrimary}>
+                <Icon name="plus" size={15} />첫 곡 시작하기
+              </Link>
+            </div>
+          ) : (
+            <ul className="mt-2 flex flex-col">
+              {shownSongs.map((s) => (
+                <li
+                  key={s.id}
+                  className="border-b border-border/60 last:border-b-0"
+                >
+                  <Link
+                    href={`/songs/${s.id}`}
+                    className="group flex items-center gap-5 rounded-2xl px-4 py-5 transition hover:bg-card hover:shadow-sm"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <span className="truncate text-xl font-semibold leading-snug">
                           {s.title}
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <StatusPill tone={statusTone(s.statusLabel)}>
-                            {s.statusLabel}
-                          </StatusPill>
-                          {s.isLeader && <RoleMark>리더</RoleMark>}
-                          {s.pitchCount > 0 && (
-                            <span className="text-xs text-muted-foreground">
-                              피칭 {s.pitchCount}
-                              {s.acceptedCount > 0 &&
-                                ` · 채택 ${s.acceptedCount}`}
-                            </span>
-                          )}
-                          {s.todoCount > 0 && (
-                            <span className="rounded-full bg-point px-2 py-0.5 text-xs font-semibold text-point-foreground">
-                              확인 {s.todoCount}
-                            </span>
-                          )}
-                        </span>
+                        {s.todoCount > 0 && (
+                          <span className="rounded-full bg-point px-2 py-0.5 text-xs font-semibold text-point-foreground">
+                            확인 {s.todoCount}
+                          </span>
+                        )}
                       </span>
-                      <AvatarStack names={membersBySong.get(s.id) ?? []} />
-                      <Go />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <StatusPill tone={statusTone(s.statusLabel)}>
+                          {s.statusLabel}
+                        </StatusPill>
+                        {s.isLeader && <RoleMark>리더</RoleMark>}
+                        {s.pitchCount > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            피칭 {s.pitchCount}
+                            {s.acceptedCount > 0 &&
+                              ` · 채택 ${s.acceptedCount}`}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <AvatarStack names={membersBySong.get(s.id) ?? []} />
+                    <Go />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* 3순위: 둘러볼 것. 작고 가볍게 */}

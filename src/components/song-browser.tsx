@@ -369,101 +369,109 @@ export function SongBrowser({
           </button>
         </div>
       ) : (
-        <div className="surface px-5 py-2">
-          <ul className="divide-y divide-border/70">
-            {filtered.map((s) => (
-              <li key={s.id}>
-                <Link
-                  href={`/songs/${s.id}`}
-                  className="-mx-3 flex items-start gap-4 rounded-xl px-3 py-4 hover:bg-muted/70"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                      <span className="text-base font-semibold">{s.title}</span>
-                      <StatusPill tone={statusTone(s.statusLabel)}>
-                        {s.statusLabel}
-                      </StatusPill>
-                      {s.isNew && (
-                        <span
-                          className={
-                            pillCls + " bg-point font-bold text-point-foreground"
-                          }
-                        >
-                          신규
-                        </span>
-                      )}
-                      {s.mine === "invited" && (
-                        <span
-                          className={
-                            pillCls + " bg-point font-bold text-point-foreground"
-                          }
-                        >
-                          초대받음
-                        </span>
-                      )}
-                      {s.mine === "requested" && (
-                        <span className={pillCls + " bg-muted text-foreground/75"}>
-                          요청 중
-                        </span>
-                      )}
-                      {s.mine === "active" &&
-                        (s.isLeader ? (
-                          <RoleMark>리더</RoleMark>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
-                            <Icon name="check" size={12} />
-                            참여 중
-                          </span>
-                        ))}
-                      {s.vacant && (
-                        <span className={pillCls + " bg-muted text-foreground/75"}>
-                          리더 공석
-                        </span>
-                      )}
-                      {s.leadLabel && (
-                        <span
-                          className={
-                            "inline-flex items-center gap-1 text-xs " +
-                            (s.leadOpen
-                              ? "font-semibold text-point-text"
-                              : "text-muted-foreground")
-                          }
-                        >
-                          <Icon name="file" size={12} />
-                          리드 · {s.leadLabel}
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-sm text-muted-foreground">
-                      {!s.vacant && <>리더 {s.leaderName}</>}
-                      {!s.vacant && s.genres.length > 0 && " · "}
-                      {s.genres.join(" · ")}
-                    </p>
-
-                    {s.seeking.length > 0 && (
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">
-                          구하는 역할{" "}
-                        </span>
-                        <span className="font-medium">
-                          {s.seeking.join(", ")}
-                        </span>
-                      </p>
+        <ul className="flex flex-col">
+          {filtered.map((s) => (
+            <li
+              key={s.id}
+              className="border-b border-border/60 last:border-b-0"
+            >
+              <Link
+                href={`/songs/${s.id}`}
+                className="group flex items-center gap-5 rounded-2xl px-4 py-5 transition hover:bg-card hover:shadow-sm"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="text-lg font-semibold leading-snug">
+                      {s.title}
+                    </span>
+                    {s.isNew && (
+                      <span
+                        className={
+                          pillCls + " bg-point font-bold text-point-foreground"
+                        }
+                      >
+                        신규
+                      </span>
+                    )}
+                    {s.mine === "invited" && (
+                      <span
+                        className={
+                          pillCls + " bg-point font-bold text-point-foreground"
+                        }
+                      >
+                        초대받음
+                      </span>
+                    )}
+                    {s.mine === "requested" && (
+                      <span
+                        className={pillCls + " bg-muted text-foreground/75"}
+                      >
+                        요청 중
+                      </span>
                     )}
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end gap-2">
-                    <AvatarStack names={s.participants} />
-                    <span className="text-xs text-muted-foreground">
-                      참여 {s.participants.length}명 · {s.ago} 등록
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
+                    <StatusPill tone={statusTone(s.statusLabel)}>
+                      {s.statusLabel}
+                    </StatusPill>
+                    <span>
+                      {s.vacant ? "리더 공석" : `리더 ${s.leaderName}`}
                     </span>
+                    {s.genres.length > 0 && <span>· {s.genres.join(" · ")}</span>}
                   </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+
+                  {s.seeking.length > 0 && (
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">
+                        구하는 역할{" "}
+                      </span>
+                      <span className="font-medium">
+                        {s.seeking.join(", ")}
+                      </span>
+                    </p>
+                  )}
+
+                  {s.leadLabel && (
+                    <p
+                      className={
+                        "inline-flex items-center gap-1 text-xs " +
+                        (s.leadOpen
+                          ? "font-semibold text-point-text"
+                          : "text-muted-foreground")
+                      }
+                    >
+                      <Icon name="file" size={12} />
+                      리드 · {s.leadLabel}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  {s.mine === "active" &&
+                    (s.isLeader ? (
+                      <RoleMark>리더</RoleMark>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/70">
+                        <Icon name="check" size={12} />
+                        참여 중
+                      </span>
+                    ))}
+                  <AvatarStack names={s.participants} />
+                  <span className="text-xs text-muted-foreground">
+                    참여 {s.participants.length}명 · {s.ago} 등록
+                  </span>
+                </div>
+
+                <Icon
+                  name="arrow"
+                  size={16}
+                  className="shrink-0 text-muted-foreground opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );
