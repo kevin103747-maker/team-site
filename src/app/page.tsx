@@ -5,6 +5,7 @@ import { loadDashboard } from "@/lib/dashboard";
 import { loadLeadItems } from "@/lib/dashboard-leads";
 import { loadPitchSummary } from "@/lib/dashboard-pitches";
 import { loadSongMembers } from "@/lib/dashboard-members";
+import { WelcomeGuide } from "@/components/welcome-guide";
 import {
   AvatarStack,
   EmptyLine,
@@ -125,140 +126,148 @@ async function HomeContent() {
   const hiddenTodoCount = Math.max(0, allTodos.length - MAX_TODOS);
   const urgentLead = leadSummary.items.find((l) => l.urgent);
 
+  // 먼저 할 일이 있으면 그 카드의 버튼이 주 버튼이고, 없으면 "새 곡 등록"이 주 버튼
+  const hasFocus = !!firstTodo || !!urgentLead;
+
   const shownSongs = mySongsWithPitch.slice(0, SHOW_SONGS);
   const shownLeads = leadSummary.items.slice(0, SHOW_SIDE);
   const shownCandidates = candidates.slice(0, SHOW_SIDE);
 
   return (
-    <>
-      {/* 인사말과 "지금 먼저 할 일" */}
-      <section className="bg-hero">
-        <div className="mx-auto max-w-5xl px-6 pb-8 pt-7">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-bold tracking-tight">
-                <span>
-                  안녕하세요, {profile.display_name}
-                  <span className="font-normal"> 님</span>
-                </span>
-                <PermChip>{roleLabel[profile.role]}</PermChip>
-              </h1>
-              <p className="mt-1.5 text-sm text-muted-foreground">{greeting}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href="/leads/new" className={btnSecondary}>
-                <Icon name="plus" size={15} />새 리드 등록
-              </Link>
-              <Link href="/songs/new" className={btnPrimary}>
-                <Icon name="plus" size={15} />새 곡 등록
-              </Link>
-            </div>
-          </div>
+    <div className="mx-auto max-w-5xl px-6 pb-14 pt-9">
+      {/* 인사말과 새로 만들기 */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-bold tracking-tight">
+            <span>
+              안녕하세요, {profile.display_name}
+              <span className="font-normal"> 님</span>
+            </span>
+            <PermChip>{roleLabel[profile.role]}</PermChip>
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">{greeting}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/leads/new" className={btnSecondary}>
+            <Icon name="plus" size={15} />새 리드 등록
+          </Link>
+          <Link
+            href="/songs/new"
+            className={hasFocus ? btnSecondary : btnPrimary}
+          >
+            <Icon name="plus" size={15} />새 곡 등록
+          </Link>
+        </div>
+      </header>
 
-          <div className="surface rise mt-6 p-6" style={step(0)}>
-            {firstTodo ? (
-              <>
-                <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
-                  <span className="h-2 w-2 rounded-full bg-point" />
-                  지금 먼저 할 일
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {firstTodo.label}
-                  </span>
-                </p>
-                <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-xl font-bold leading-snug">
-                      {firstTodo.title}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {firstTodo.detail}
-                    </p>
-                  </div>
-                  <Link href={firstTodo.href} className={btnPrimary}>
-                    확인하러 가기
-                    <Icon name="arrow" size={15} />
-                  </Link>
-                </div>
-
-                {restTodos.length > 0 && (
-                  <details className="group mt-5 border-t border-border/70 pt-3">
-                    <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                      <Icon
-                        name="arrow"
-                        size={14}
-                        className="transition-transform group-open:rotate-90"
-                      />
-                      나머지 {allTodos.length - 1}건 보기
-                    </summary>
-                    <ul className="mt-2 divide-y divide-border/70">
-                      {restTodos.map((t) => (
-                        <li key={t.key}>
-                          <Link href={t.href} className={rowCls}>
-                            <span className={tagCls}>{t.label}</span>
-                            <span className="flex min-w-0 flex-1 flex-col">
-                              <span className="truncate text-sm font-medium">
-                                {t.title}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {t.detail}
-                              </span>
-                            </span>
-                            <Go />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                    {hiddenTodoCount > 0 && (
-                      <p className="pt-2 text-xs text-muted-foreground">
-                        외 {hiddenTodoCount}건은 각 곡 페이지에서 확인할 수
-                        있습니다.
-                      </p>
-                    )}
-                  </details>
-                )}
-              </>
-            ) : urgentLead ? (
-              <>
-                <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
-                  <span className="h-2 w-2 rounded-full bg-point" />
-                  마감이 가까운 리드
-                </p>
-                <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-xl font-bold leading-snug">
-                      {urgentLead.title}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {urgentLead.label}
-                    </p>
-                  </div>
-                  <Link href={`/leads/${urgentLead.id}`} className={btnPrimary}>
-                    리드 보기
-                    <Icon name="arrow" size={15} />
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-4">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-point/20 text-point-text">
-                  <Icon name="checkCircle" size={22} />
+      {/* 지금 먼저 할 일: 한 건만 크게 */}
+      {hasFocus ? (
+        <div
+          className="surface rise relative mt-7 overflow-hidden p-6 pl-8"
+          style={step(0)}
+        >
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 w-1.5 bg-point"
+          />
+          {firstTodo ? (
+            <>
+              <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
+                지금 먼저 할 일
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  {firstTodo.label}
                 </span>
-                <div>
-                  <p className="text-lg font-bold">다 확인했어요</p>
-                  <p className="text-sm text-muted-foreground">
-                    지금 급하게 할 일은 없습니다. 아래에서 내 곡을 보거나 참여할
-                    곡을 둘러보세요.
+              </p>
+              <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-xl font-bold leading-snug">
+                    {firstTodo.title}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {firstTodo.detail}
                   </p>
                 </div>
+                <Link href={firstTodo.href} className={btnPrimary}>
+                  확인하러 가기
+                  <Icon name="arrow" size={15} />
+                </Link>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      <div className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-8">
-        {/* 2순위: 내 곡 */}
-        <section className="rise" style={step(1)}>
+              {restTodos.length > 0 && (
+                <details className="group mt-5 border-t border-border/70 pt-3">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                    <Icon
+                      name="arrow"
+                      size={14}
+                      className="transition-transform group-open:rotate-90"
+                    />
+                    나머지 {allTodos.length - 1}건 보기
+                  </summary>
+                  <ul className="mt-2 divide-y divide-border/70">
+                    {restTodos.map((t) => (
+                      <li key={t.key}>
+                        <Link href={t.href} className={rowCls}>
+                          <span className={tagCls}>{t.label}</span>
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="truncate text-sm font-medium">
+                              {t.title}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {t.detail}
+                            </span>
+                          </span>
+                          <Go />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  {hiddenTodoCount > 0 && (
+                    <p className="pt-2 text-xs text-muted-foreground">
+                      외 {hiddenTodoCount}건은 각 곡 페이지에서 확인할 수
+                      있습니다.
+                    </p>
+                  )}
+                </details>
+              )}
+            </>
+          ) : urgentLead ? (
+            <>
+              <p className="flex items-center gap-2 text-xs font-semibold text-point-text">
+                마감이 가까운 리드
+              </p>
+              <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-xl font-bold leading-snug">
+                    {urgentLead.title}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {urgentLead.label}
+                  </p>
+                </div>
+                <Link href={`/leads/${urgentLead.id}`} className={btnPrimary}>
+                  리드 보기
+                  <Icon name="arrow" size={15} />
+                </Link>
+              </div>
+            </>
+          ) : null}
+        </div>
+      ) : (
+        <p
+          className="rise mt-6 flex items-center gap-2 text-sm text-muted-foreground"
+          style={step(0)}
+        >
+          <Icon name="checkCircle" size={16} />
+          지금 급하게 할 일은 없어요.
+        </p>
+      )}
+
+      {/* 참여 중인 곡이 하나도 없는 사람에게만 */}
+      {mySongs.length === 0 && <WelcomeGuide userId={userId} />}
+
+      <div className="mt-10 grid items-start gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {/* 내 곡 */}
+        <section className="rise min-w-0" style={step(1)}>
           <SectionHeading
             icon="note"
             title="내 곡"
@@ -274,8 +283,8 @@ async function HomeContent() {
           {shownSongs.length === 0 ? (
             <div className="mt-4 flex flex-col items-start gap-3">
               <p className="text-sm text-muted-foreground">
-                아직 참여 중인 곡이 없어요. 새 곡을 시작하거나, 아래에서 참여할
-                곡을 찾아보세요.
+                아직 참여 중인 곡이 없어요. 새 곡을 시작하거나, 오른쪽에서
+                참여할 곡을 찾아보세요.
               </p>
               <Link href="/songs/new" className={btnPrimary}>
                 <Icon name="plus" size={15} />첫 곡 시작하기
@@ -294,7 +303,7 @@ async function HomeContent() {
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <span className="truncate text-xl font-semibold leading-snug">
+                        <span className="truncate text-lg font-semibold leading-snug">
                           {s.title}
                         </span>
                         {s.todoCount > 0 && (
@@ -326,9 +335,12 @@ async function HomeContent() {
           )}
         </section>
 
-        {/* 3순위: 둘러볼 것. 작고 가볍게 */}
-        <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
-          <section className="rise min-w-0" style={step(2)}>
+        {/* 둘러볼 것: 한 면에 두 구역 */}
+        <div
+          className="surface rise flex min-w-0 flex-col gap-6 p-5"
+          style={step(2)}
+        >
+          <section className="min-w-0">
             <SectionHeading
               icon="file"
               title="진행 중인 리드"
@@ -373,15 +385,21 @@ async function HomeContent() {
             )}
           </section>
 
-          <section className="rise min-w-0" style={step(3)}>
+          <section className="min-w-0 border-t border-border/70 pt-5">
             <SectionHeading
               icon="users"
               title="참여할 만한 곡"
               action={<SeeAll href="/songs">곡 목록</SeeAll>}
             />
             {shownCandidates.length === 0 ? (
-              <div className="mt-3">
+              <div className="mt-3 flex flex-col gap-1.5">
                 <EmptyLine>지금 참여자를 구하는 곡이 없습니다.</EmptyLine>
+                <Link
+                  href="/songs/new"
+                  className="pl-6 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  직접 곡을 시작해 볼까요?
+                </Link>
               </div>
             ) : (
               <ul className="mt-2 divide-y divide-border/70">
@@ -418,7 +436,7 @@ async function HomeContent() {
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -427,17 +445,11 @@ export default function Home() {
     <main>
       <Suspense
         fallback={
-          <>
-            <div className="bg-hero">
-              <div className="mx-auto max-w-5xl px-6 pb-8 pt-7">
-                <div className="h-8 w-72 animate-pulse rounded-lg bg-card/60" />
-                <div className="mt-6 h-32 animate-pulse rounded-2xl bg-card/60" />
-              </div>
-            </div>
-            <div className="mx-auto max-w-5xl px-6 py-8">
-              <div className="h-48 animate-pulse rounded-2xl bg-muted" />
-            </div>
-          </>
+          <div className="mx-auto max-w-5xl px-6 pt-9">
+            <div className="h-9 w-80 animate-pulse rounded-lg bg-muted" />
+            <div className="mt-7 h-32 animate-pulse rounded-2xl bg-muted" />
+            <div className="mt-10 h-48 animate-pulse rounded-2xl bg-muted" />
+          </div>
         }
       >
         <HomeContent />

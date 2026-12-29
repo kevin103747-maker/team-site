@@ -94,7 +94,7 @@ export default function NewSongPage({
     <main>
       <section className="bg-hero">
         <div className="mx-auto max-w-3xl px-6 pb-7 pt-7">
-          <h1 className="text-2xl font-bold tracking-tight">새 곡 만들기</h1>
+          <h1 className="text-2xl font-bold tracking-tight">새 곡 등록</h1>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
             제목만 정하면 바로 시작할 수 있어요. 나머지는 만든 뒤에 채워도
             돼요. 만든 사람이 첫 리더가 되고, 리더는 나중에 다른 참여자에게

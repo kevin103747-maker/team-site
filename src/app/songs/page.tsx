@@ -255,7 +255,7 @@ export default function SongsPage({
             </p>
           </div>
           <Link href="/songs/new" className={btnPrimary}>
-            <Icon name="plus" size={15} />새 곡 만들기
+            <Icon name="plus" size={15} />새 곡 등록
           </Link>
         </div>
       </section>

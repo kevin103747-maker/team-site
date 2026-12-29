@@ -212,7 +212,7 @@ export function SongBrowser({
           아직 등록된 곡이 없습니다. 첫 곡을 등록해 보세요.
         </p>
         <Link href="/songs/new" className={btnPrimary}>
-          <Icon name="plus" size={15} />새 곡 만들기
+          <Icon name="plus" size={15} />새 곡 등록
         </Link>
       </div>
     );
