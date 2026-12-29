@@ -9,6 +9,7 @@ const tabs = [
   { href: "/admin/settings", label: "목록·설정" },
   { href: "/admin/policy", label: "운영방침 게시" },
   { href: "/admin/export", label: "내보내기" },
+  { href: "/admin/deleted-songs", label: "삭제된 곡" },
 ];
 
 export function AdminShell({

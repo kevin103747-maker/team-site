@@ -40,6 +40,7 @@ import { AgreementSection } from "./agreement-section";
 import { LeadSection } from "./lead-section";
 import { PitchSection } from "./pitch-section";
 import { NextStepNote } from "@/components/next-step-note";
+import { DeleteSongForm } from "@/components/delete-song-form";
 
 type Song = {
   id: string;
@@ -655,6 +656,10 @@ async function SongContent({
               </section>
             </aside>
           </div>
+        )}
+
+        {tab === "overview" && canManage && (
+          <DeleteSongForm songId={song.id} isOwner={isOwner} />
         )}
 
         {/* ---------- 참여 ---------- */}
