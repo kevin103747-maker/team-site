@@ -1,12 +1,12 @@
 # 팀 작업실 사이트 구조 안내
 
-작성일: 2026-12-28 (Step 12-A 완료 시점, dev 브랜치 커밋 `67649cb` 기준)
+작성일: 2026-12-29 (UI-11B 완료 시점, dev 브랜치 커밋 `771aace` 기준)
 스택: Next.js 16(App Router) · Supabase(Auth/Postgres/RLS) · Vercel · Tailwind v4
 
 > 이 문서는 "어디를 고치면 무엇이 바뀌는지" 찾기 위한 지도입니다.
 > 파일을 추가하거나 SQL을 새로 실행할 때마다 한 줄씩 갱신합니다.
 >
-> 확인 범위: 파일 이름·폴더 구성은 저장소 파일 목록으로 확인했습니다. 각 화면의 세부 동작은 이전 단계 작업 기록을 바탕으로 적었고, 모든 파일을 이번에 다시 열어 본 것은 아닙니다. 어긋나는 곳을 발견하면 이 문서를 고칩니다.
+> 확인 범위: 파일 이름은 `771aace` 시점의 `src/components`, `src/lib`, `docs`, `supabase/migrations` 폴더 목록으로 확인했습니다. `src/app` 아래 화면 파일은 이번에 다시 확인하지 않았고, 각 화면의 세부 동작은 이전 단계 작업 기록을 바탕으로 적었습니다. 어긋나는 곳을 발견하면 이 문서를 고칩니다.
 
 ## 0. 한참 뒤에 돌아왔을 때 (먼저 확인)
 
@@ -36,19 +36,21 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 8. 곡 목록에는 리드 제목·제공처를 보여주지 않고 마감 배지만 보여줍니다. 제공처는 리드 상세에서만 보입니다.
 9. 멤버 정보 읽기: `profiles` 직접 읽기는 본인과 관리자 이상만 가능합니다(0012). 다른 멤버의 이름이 필요한 화면은 `profiles`를 직접 읽지 말고 `member_directory()`(id·닉네임·권한·상태만 반환)를 `rpc`로 부릅니다.
 10. Discord ID 처리(2026-12-28 결정): 화면에는 닉네임만 표시합니다. 기록 표의 `*_discord_id` 컬럼은 증빙용으로 그대로 저장합니다. 일반 멤버가 API로 직접 읽을 수 있다는 것을 시험으로 확인했습니다(`song_members`, `songs`, `leads`). 합의·샘플·피칭 표는 시험하지 않았습니다. 막으려면 내보내기를 어드민 전용 함수로 바꾸는 작업(12-B)이 필요한데, 지금은 보류했습니다. OT에서 "화면에는 닉네임만 보이지만 기록에는 Discord ID가 함께 저장된다"고 안내합니다.
+11. 임시 저장(UI-11A): 곡·리드 등록 중인 내용은 서버로 보내지 않고 이 브라우저 탭 안(`sessionStorage`)에만 남깁니다. 저장 키에 사용자 번호가 들어가고, 24시간이 지나거나 저장·취소·지우기·로그아웃을 하면 지웁니다. 리드의 받은 내용 원문·제공처·요청 곡은 저장하지 않습니다. `localStorage`로 바꾸지 않기로 했습니다.
+12. 화면 모양(색, 입력란, 버튼 위계, 안내 방식)을 바꿀 때는 `docs/DESIGN.md`를 먼저 봅니다.
 
 ## 2. 화면(주소)별 파일
 
 | 주소 | 파일 | 설명 |
 |---|---|---|
-| `/` | `src/app/page.tsx`, `src/lib/dashboard.ts`, `dashboard-leads.ts`, `dashboard-pitches.ts` | 홈: 확인할 것(초대·참여 요청·합의·샘플·오래된 피칭), 진행 중인 리드, 내 곡(피칭·채택 수), 참여할 만한 곡 |
+| `/` | `src/app/page.tsx`, `src/lib/dashboard.ts`, `dashboard-leads.ts`, `dashboard-pitches.ts`, `dashboard-members.ts`, `src/components/welcome-guide.tsx` | 홈: "먼저 할 일" 하나를 크게, 진행 중인 리드, 내 곡(피칭·채택 수), 참여할 만한 곡(1024px 이상에서 2열). 참여한 곡이 0개인 사람에게만 첫 방문 안내를 보여 주고, 닫으면 그 브라우저에 기록 |
 | `/login` | `src/app/login/page.tsx`, `login-button`, `login-error` | Discord 로그인 |
 | `/auth/callback` | `src/app/auth/callback/route.ts` | 로그인 후 돌아오는 처리. 로그인 직후 `refresh_my_profile()`을 불러 Discord 닉네임을 반영(실패해도 로그인은 진행) |
 | `/consent` | `src/app/consent/page.tsx`, `actions.ts`, `consent-form` | 운영방침 동의 |
 | `/pending` | `src/app/pending/page.tsx` | 승인 대기·거절 안내 |
 | `/policy` | `src/app/policy/page.tsx`, `markdown.tsx` | 현재 운영방침 열람(마크다운 표시, 목차) |
 | `/songs` | `src/app/songs/page.tsx`, `song-browser` | 곡 목록(검색·칩 필터·정렬, 리드 배지) |
-| `/songs/new` | `src/app/songs/new/page.tsx`, `actions.ts`, `song-form`, `lead-picker` | 새 곡 만들기(리드 선택 또는 단독) |
+| `/songs/new` | `src/app/songs/new/page.tsx`, `actions.ts`, `song-form`, `lead-picker`, `field-row`, `draft-banner`, `src/lib/draft.ts`, `use-draft.ts` | 새 곡 등록: 제목 한 칸 + 접힘 줄(장르·구하는 역할·내 역할·설명·레퍼런스·Discord 링크), 리드 선택 또는 단독. 쓰던 내용 임시 저장. 등록하면 `/songs/[id]?welcome=1`로 이동 |
 | `/songs/[id]` | `src/app/songs/[id]/page.tsx`, `actions.ts` | 곡 상세 탭 틀. 개요·참여 탭 포함 |
 | `/songs/[id]` 개요 탭의 리드 카드 | `lead-section.tsx`, `lead-actions.ts`, `lead-change-form` | 곡에 연결된 리드 표시, 리드 변경(리더·어드민) |
 | `/songs/[id]?tab=samples` | `sample-section.tsx`, `sample-actions.ts` | 샘플 사용 기록 탭 |
@@ -57,13 +59,17 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | (샘플·합의 공통) | `hide-ui.tsx`, `hide-actions.ts` | 기록 숨김·해제 (피칭 기록은 숨김 대상이 아님) |
 | `/songs/[id]/edit` | `edit/page.tsx`, `edit/actions.ts`, `song-form` | 곡 정보 수정 (리더·어드민) |
 | `/leads` | `src/app/leads/page.tsx`, `src/lib/leads.ts` | 리드 목록 |
-| `/leads/new` | `leads/new/page.tsx`, `actions.ts`, `lead-form` | 리드 등록 (모든 멤버) |
+| `/leads/new` | `leads/new/page.tsx`, `actions.ts`, `lead-form`, `field-row`, `draft-banner` | 리드 등록 (모든 멤버): 제목·받은 내용·마감을 먼저, 나머지는 접힘 줄. 임시 저장은 제목·마감만. 등록하면 `/leads/[id]?welcome=1`로 이동 |
 | `/leads/[id]` | `leads/[id]/page.tsx`, `actions.ts`, `lead-view-recorder`, `watermark`, `delete-lead-form` | 리드 상세, 열람 기록, 닉네임 워터마크, 종료·재개·삭제 |
 | `/leads/[id]/edit` | `leads/[id]/edit/page.tsx`, `edit/actions.ts`, `lead-form` | 리드 수정 |
 | `/admin/members` | `src/app/admin/members/page.tsx`, `actions.ts`, `led-songs-note` | 멤버 승인·권한·활성 관리 |
 | `/admin/settings` | `src/app/admin/settings/page.tsx`, `actions.ts`, `delete-option-form` | 선택 목록 6종 관리 (어드민) |
 | `/admin/policy` | `src/app/admin/policy/page.tsx`, `actions.ts`, `policy-publish-form` | 운영방침 새 버전 게시 (어드민) |
 | `/admin/export` | `src/app/admin/export/page.tsx`, `download/route.ts`, `src/lib/export.ts` | 데이터 내보내기 JSON/CSV와 백업 상태 (어드민) |
+| (어드민 4개 화면 공통) | `src/components/admin-shell.tsx` | 머리띠와 어드민 메뉴 줄(멤버/목록·설정/운영방침 게시/내보내기) |
+| (곡·리드 등록 직후 안내) | `src/components/next-step-note.tsx`, `songs/[id]/page.tsx`, `leads/[id]/page.tsx` | 주소 끝에 `?welcome=1`이 있고 만든 본인일 때만 안내를 보여 줌. DB는 쓰지 않음 |
+| (샘플 입력 칸) | `src/components/sample-fields.tsx` | 필수 칸(소스 이름·소재 종류·라이선스·사용 방식)을 먼저, 선택 항목은 접힘 줄 |
+| (합의 입력 칸) | `src/components/agreement-fields.tsx` | 분류를 고르면 예시 문장을 채움. `○○`·`(이름)`이 남아 있으면 저장 차단 |
 
 ## 3. 공통 파일
 
@@ -86,7 +92,13 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `src/components/theme-provider`, `theme-switch`, `theme-toggle` | 라이트/다크/시스템 테마 |
 | `src/components/logout-button.tsx` | 로그아웃 |
 | `src/components/markdown.tsx` | 운영방침 마크다운 표시 |
-| `src/app/layout.tsx`, `globals.css` | 전체 레이아웃, 흑백 색상 변수, 폰트 |
+| `src/app/layout.tsx`, `globals.css` | 전체 레이아웃, 라이트·다크 색상 변수, 폰트, 공용 모양(`.surface` 카드, `.field` 입력란) |
+| `src/components/ui.tsx` | 공용 부품: 아이콘, 아바타, 상태 알약, 역할 표시, 섹션 제목, 주 버튼·보조 버튼 모양(`btnPrimary`, `btnSecondary`) |
+| `src/components/field-row.tsx` | 접힘 줄. 값이 있으면 줄 가운데에 요약을 보여 주고, 접혀 있어도 입력값은 전송됨 |
+| `src/lib/draft.ts`, `use-draft.ts`, `src/components/draft-banner.tsx` | 임시 저장 도우미, 훅, "쓰던 내용이 있어요" 배너 |
+| `src/components/next-step-note.tsx` | 등록 직후 "다음에 할 일" 안내 |
+| `src/components/welcome-guide.tsx` | 홈 첫 방문 안내 |
+| `src/lib/dashboard-members.ts` | 홈에서 쓰는 곡별 참여자 읽기 |
 
 ## 4. DB(SQL) 파일: 번호 순서대로 실행한 것
 
@@ -121,19 +133,25 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - 선택 목록 항목이 쓰이는 곳: 곡(장르·상태·구하는 역할·참여 역할), 샘플(소재 종류·라이선스·사용 방식). 사용 중인 항목은 삭제되지 않고 비활성만 가능합니다.
 - 멤버 이름 목록: 곡 상세(`songs/[id]/page.tsx`)의 초대 후보·리더 이름·양도 후보와 피칭 탭(`pitch-section.tsx`)의 진행자 후보는 `member_directory()`를 씁니다. 이 함수가 돌려주는 열을 바꾸면 두 화면이 함께 영향을 받습니다.
 - 닉네임 갱신: `auth/callback/route.ts`와 DB의 `refresh_my_profile()`이 연결됩니다. 기록 표의 `*_name` 열은 당시 이름을 그대로 보존하므로 갱신 대상이 아닙니다.
+- 임시 저장: `draft.ts`의 `keepSongDraft`는 곡 폼의 칸 이름(`title`, `description`, `genres`, `seeking`, `roles`, `thread_url`, `ref_title_N`·`ref_url_N`·`ref_note_N`)에 의존합니다. 칸 이름을 바꾸면 함께 고칩니다. `keepLeadDraft`는 `title`, `deadline_at`만 저장하며, 원문 같은 칸을 여기에 더하지 않는 것이 규칙입니다. 새 등록 화면에만 켜지고, 수정 화면은 `draftUserId`를 넘기지 않아 꺼져 있습니다. 로그아웃 때 지우는 `clearAllDrafts()`는 지금 `user-menu.tsx`에만 있습니다.
+- 등록 직후 안내: `songs/new/actions.ts`·`leads/new/actions.ts`의 이동 주소(`?welcome=1`)와 `songs/[id]/page.tsx`·`leads/[id]/page.tsx`의 안내 조건이 짝입니다. 한쪽만 바꾸면 안내가 안 뜹니다.
+- 합의 분류 목록: `agreement-fields.tsx`와 `agreement-section.tsx`가 각자 목록을 가지고 있어, 분류를 바꾸면 둘 다 고칩니다. DB의 분류 제약(`0005`)도 함께 봅니다.
+- 입력란 모양: `globals.css`의 `.field`(선택 칩은 `border-control bg-field`)를 모든 입력란이 씁니다. 새 입력란도 같은 클래스를 씁니다.
+- 접힘 줄(`field-row.tsx`)은 `song-form`, `lead-form`, `sample-fields`, `pitch-form`이 함께 씁니다. 모양을 바꾸면 네 곳이 함께 달라집니다.
 
 ## 6. 큰 파일 (수정 시 주의)
 
 | 파일 | 크기(약) | 비고 |
 |---|---|---|
-| `src/app/songs/[id]/page.tsx` | 31KB | 가장 큼. 탭 틀, 개요·참여 탭과 참여 관련 동작 대부분 |
+| `src/app/songs/[id]/page.tsx` | 약 40KB (`771aace`에서 확인) | 가장 큼. 탭 틀, 개요·참여 탭과 참여 관련 동작 대부분, 등록 직후 안내 |
 | `src/app/songs/[id]/pitch-section.tsx` | 18.7KB | 피칭 탭 |
 | `src/app/songs/[id]/sample-section.tsx` | 17.6KB | 7-B 시점 크기, 이후 미확인 |
 | `src/app/songs/[id]/agreement-section.tsx` | 14.9KB | |
-| `src/app/leads/[id]/page.tsx` | 13.4KB | 리드 상세 |
+| `src/app/leads/[id]/page.tsx` | 약 18KB (`771aace`에서 확인) | 리드 상세, 등록 직후 안내 포함 |
 | `src/components/song-browser.tsx` | 11.5KB | 7-B 시점 크기, 리드 필터 추가 후 커졌을 수 있음 |
 | `src/app/page.tsx` | 10.6KB | 홈 |
 | `src/app/admin/members/page.tsx` | 10.4KB | |
+| `src/components/lead-form.tsx` | 약 16KB (UI-11A 시점) | 리드 등록·수정 폼, 임시 저장 포함 |
 
 안정기에 `songs/[id]/page.tsx`를 탭별 파일로 나누는 것을 검토합니다. (지금은 건드리지 않음)
 
@@ -149,6 +167,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - SQL 파일을 저장소에 올린 것과 Supabase SQL Editor에서 실행한 것은 별개입니다. 실행한 뒤에는 반드시 10번 점검 쿼리로 확인합니다. (2026-12-28: 시험 중에 `0010`이 DB에 없는 것을 발견함)
 - SQL Editor의 `Success. No rows returned`는 "실행 성공"일 때도, 확인 쿼리의 결과가 0줄일 때도 똑같이 나옵니다. 확인 쿼리는 `count(*)`처럼 숫자로 돌려받게 짜서 구분합니다.
 - SQL을 실행하기 전에 SQL Editor 왼쪽 위의 프로젝트 ID가 `.env.local`의 `NEXT_PUBLIC_SUPABASE_URL` 앞부분과 같은지 확인합니다.
+- 화면 모양을 바꾸는 단계(UI-n)는 `docs/DESIGN.md`를 따르고, 라이트·다크 둘 다 확인합니다.
 
 ## 8. 알려진 빈칸·남은 일
 
@@ -161,8 +180,12 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - [ ] 화면 확인: 홈, `/leads`(리드 등록·열람 기록), 곡 상세 피칭 탭. 연결된 DB에 `0010`이 2026-12-28에야 적용되었으므로 그 전에는 이 화면들을 제대로 본 적이 없을 수 있음
 - [ ] Vercel의 `NEXT_PUBLIC_SUPABASE_URL`이 `.env.local`과 같은 프로젝트를 가리키는지 확인 (프리뷰·프로덕션 각각)
 - [ ] 운영방침 문서 2개를 `docs/`에 보관
-- [ ] 기본 SVG 5개(`public/file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`) 사용 여부 확인 후 정리
+- [x] 기본 SVG 5개(`public/file.svg` 등) 삭제함 (참조 없음 확인 후, 커밋 `6c13bd6`)
 - [ ] 팀 이름이 정해지면 `0013`: 피칭 복사본에 `팀명(활동명)` 크레딧, AI 사용 도구 내역 추가
+- [ ] UI-11A(임시 저장)·UI-11B(등록 직후 안내) 화면 시험 결과 확인. 푸시 사실만 확인했고, 시험 결과는 받지 못함
+- [ ] `logout-button.tsx` 등 `user-menu.tsx` 밖의 로그아웃 경로에서도 임시 저장이 지워지는지 확인 (`grep -rn "signOut" src`로 찾기)
+- [ ] 라이트·다크 전체 화면 점검 (UI-10 이후 이상한 곳을 스크린샷으로 모아 한꺼번에 고침)
+- [ ] 그래픽 보강(파형 모티프 등)은 위 점검 결과를 보고 결정
 - [ ] 서비스 시작 전: `dev` → `main` 병합
 - [ ] 서비스 시작 전: 새 Supabase 프로젝트로 옮길 경우 SQL `0001`~`0012`를 번호 순서대로 실행하고 10번 점검 쿼리로 확인
   - `0005`는 운영 DB 정의를 조회해 복원한 파일이고, 열람 규칙 2개는 추정입니다. 새 DB에서 처음 실행되는 것이므로, 실행 후 오류가 없는지와 `0006` 이후가 이어서 실행되는지 확인합니다.
