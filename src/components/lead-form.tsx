@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckGroup } from "@/components/check-group";
 import { FieldRow } from "@/components/field-row";
 import { Icon, btnPrimary } from "@/components/ui";
 import type { SongFormState } from "@/lib/song-form";
 import type { LeadFormInitial } from "@/lib/leads";
+import { DraftBanner } from "@/components/draft-banner";
+import { draftKey, keepLeadDraft } from "@/lib/draft";
+import { useDraft } from "@/lib/use-draft";
 
 type Opt = { id: number; label: string };
 type Values = Record<string, string[]> | undefined;
@@ -411,6 +414,7 @@ export function LeadForm({
   submitLabel,
   cancelHref,
   leadId,
+  draftUserId,
 }: {
   action: (prev: SongFormState, formData: FormData) => Promise<SongFormState>;
   genres: Opt[];
@@ -418,18 +422,50 @@ export function LeadForm({
   submitLabel: string;
   cancelHref: string;
   leadId?: number;
+  draftUserId?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     action,
     {} as SongFormState
   );
 
+  // ---------- 임시 저장 (제목·마감 일시만, 이 탭 안에만) ----------
+  const draft = useDraft(
+    draftUserId ? draftKey("lead", draftUserId) : null,
+    keepLeadDraft
+  );
+  const { persist } = draft;
+  const [restored, setRestored] = useState<Record<string, string[]>>();
+  const [restoreNo, setRestoreNo] = useState(0);
+
+  // 저장하다 오류가 나면 제목·마감만 다시 임시 저장합니다. (원문은 저장하지 않음)
+  useEffect(() => {
+    if (state.error && state.values) persist(state.values);
+  }, [state, persist]);
+
+  function restoreDraft() {
+    const saved = draft.restore();
+    if (!saved) return;
+    setRestored(saved);
+    setRestoreNo((n) => n + 1);
+  }
+
   return (
     <form
-      key={state.nonce ?? 0}
+      key={`${state.nonce ?? 0}-${restoreNo}`}
       action={formAction}
+      onChange={draft.onFormChange}
+      onSubmit={draft.discard}
       className="flex flex-col gap-5"
     >
+      {draft.offer && (
+        <DraftBanner
+          onRestore={restoreDraft}
+          onDiscard={draft.discard}
+          note="받은 내용 원문은 저장하지 않아요. 제목·마감만 돌아와요."
+        />
+      )}
+
       {leadId !== undefined && (
         <input type="hidden" name="lead_id" value={String(leadId)} />
       )}
@@ -437,7 +473,7 @@ export function LeadForm({
       <Fields
         genres={genres}
         initial={initial}
-        v={state.values}
+        v={state.values ?? restored}
         isEdit={leadId !== undefined}
         hasError={!!state.error}
       />
@@ -461,6 +497,7 @@ export function LeadForm({
           </button>
           <Link
             href={cancelHref}
+            onClick={draft.discard}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
             취소

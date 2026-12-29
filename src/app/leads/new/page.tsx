@@ -6,7 +6,7 @@ import { LeadForm } from "@/components/lead-form";
 import { createLeadAction } from "./actions";
 
 async function NewLeadContent() {
-  await requireAccess("member");
+  const { userId } = await requireAccess("member");
   const groups = await getOptionGroups();
 
   return (
@@ -16,6 +16,7 @@ async function NewLeadContent() {
       initial={emptyLeadInitial}
       submitLabel="리드 등록"
       cancelHref="/leads"
+      draftUserId={userId}
     />
   );
 }

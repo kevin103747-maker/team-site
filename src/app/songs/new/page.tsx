@@ -18,7 +18,7 @@ async function NewSongContent({
   searchParams: Promise<{ lead?: string; track?: string }>;
 }) {
   const sp = await searchParams;
-  await requireAccess("member");
+  const { userId } = await requireAccess("member");
   const supabase = await createClient();
 
   const [groups, leadsRes] = await Promise.all([
@@ -81,6 +81,7 @@ async function NewSongContent({
       }}
       submitLabel="곡 만들기"
       cancelHref="/songs"
+      draftUserId={userId}
     />
   );
 }

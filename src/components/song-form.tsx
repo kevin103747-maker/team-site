@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckGroup } from "@/components/check-group";
 import { FieldRow } from "@/components/field-row";
 import { LeadPicker, type LeadChoice } from "@/components/lead-picker";
 import { Icon, btnPrimary } from "@/components/ui";
 import type { SongFormState } from "@/lib/song-form";
+import { DraftBanner } from "@/components/draft-banner";
+import { draftKey, keepSongDraft, refRowsNeeded } from "@/lib/draft";
+import { useDraft } from "@/lib/use-draft";
 
 type Opt = { id: number; label: string };
 
@@ -52,6 +55,7 @@ export function SongForm({
   leads,
   initialLead,
   initialTrack,
+  draftUserId,
 }: {
   action: (prev: SongFormState, formData: FormData) => Promise<SongFormState>;
   statuses: Opt[];
@@ -64,6 +68,7 @@ export function SongForm({
   leads?: LeadChoice[];
   initialLead?: string;
   initialTrack?: string;
+  draftUserId?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     action,
@@ -73,11 +78,39 @@ export function SongForm({
     Math.max(1, Math.min(MAX_REFS, initial.references.length))
   );
 
+  // ---------- 임시 저장 (이 탭 안에만, 서버로 보내지 않음) ----------
+  const draft = useDraft(
+    draftUserId ? draftKey("song", draftUserId) : null,
+    keepSongDraft
+  );
+  const { persist } = draft;
+  const [restored, setRestored] = useState<Record<string, string[]>>();
+  const [restoreNo, setRestoreNo] = useState(0);
+
+  // 저장하다 오류가 나면 화면에 남은 입력값을 다시 임시 저장합니다.
+  useEffect(() => {
+    if (state.error && state.values) persist(state.values);
+  }, [state, persist]);
+
+  function restoreDraft() {
+    const saved = draft.restore();
+    if (!saved) return;
+    // 저장하지 않는 칸(상태, 리드 선택)은 지금 화면의 값으로 채웁니다.
+    setRestored({
+      status: [initial.statusId],
+      lead_id: [initialLead ?? ""],
+      lead_track: [initialTrack ?? ""],
+      ...saved,
+    });
+    setRefCount(refRowsNeeded(saved, MAX_REFS));
+    setRestoreNo((n) => n + 1);
+  }
+
   // 수정 화면(곡 번호가 있음)은 전부 펼쳐 보여 주고, 새 곡 화면은 줄로 접어 둡니다.
   const isEdit = !!initial.songId;
 
   // 오류 후에는 방금 입력한 값을 그대로 보여주고, 처음에는 초기값을 보여줍니다.
-  const v = state.values;
+  const v = state.values ?? restored;
   const one = (name: string, fallback: string) =>
     v ? (v[name]?.[0] ?? "") : fallback;
   const many = (name: string, fallback: string[]) =>
@@ -210,7 +243,8 @@ export function SongForm({
   const initThread = one("thread_url", initial.threadUrl).trim();
 
   // 오류가 났을 때, 값이 들어 있는 줄은 펼쳐서 원인을 볼 수 있게 합니다.
-  const openIf = (summary: string) => !!state.error && summary !== "";
+  const openIf = (summary: string) =>
+    (!!state.error || !!restored) && summary !== "";
 
   // ---------- 수정 화면용: 제목이 붙은 블록 ----------
   const block = (title: string, hint: string | undefined, body: ReactNode) => (
@@ -225,10 +259,16 @@ export function SongForm({
 
   return (
     <form
-      key={state.nonce ?? 0}
+      key={`${state.nonce ?? 0}-${restoreNo}`}
       action={formAction}
+      onChange={draft.onFormChange}
+      onSubmit={draft.discard}
       className="flex flex-col gap-5"
     >
+      {draft.offer && (
+        <DraftBanner onRestore={restoreDraft} onDiscard={draft.discard} />
+      )}
+
       {initial.songId && (
         <input type="hidden" name="song_id" value={initial.songId} />
       )}
@@ -390,6 +430,7 @@ export function SongForm({
           </button>
           <Link
             href={cancelHref}
+            onClick={draft.discard}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
             취소

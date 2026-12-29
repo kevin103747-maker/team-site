@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { clearAllDrafts } from "@/lib/draft";
 
 type MenuItem = { href: string; label: string };
 
@@ -42,6 +43,7 @@ export function UserMenu({
   }, []);
 
   async function handleLogout() {
+    clearAllDrafts();
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");
