@@ -39,6 +39,7 @@ import { SampleSection } from "./sample-section";
 import { AgreementSection } from "./agreement-section";
 import { LeadSection } from "./lead-section";
 import { PitchSection } from "./pitch-section";
+import { NextStepNote } from "@/components/next-step-note";
 
 type Song = {
   id: string;
@@ -121,7 +122,7 @@ async function SongContent({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; welcome?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -476,6 +477,28 @@ async function SongContent({
       </section>
 
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-8">
+        {sp.welcome === "1" && isLeader && tab === "overview" && (
+          <NextStepNote
+            title="곡을 만들었어요"
+            links={[
+              { href: tabHref("members"), label: "멤버 초대하기" },
+              ...(threadLink
+                ? []
+                : [
+                    {
+                      href: `/songs/${song.id}/edit`,
+                      label: "Discord 링크 넣기",
+                    },
+                  ]),
+            ]}
+          >
+            같이 할 멤버는 이 곡 페이지에서 직접 [참여 요청하기]를 누르거나,
+            리더가 참여 탭에서 초대할 수 있어요.
+            {threadLink
+              ? ""
+              : " Discord 스레드 링크를 넣어 두면 다들 바로 찾아와요."}
+          </NextStepNote>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
   <p className="text-sm text-muted-foreground">{currentTab.desc}</p>
   {nextStep[tab] && (
@@ -999,7 +1022,7 @@ export default function SongDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; welcome?: string }>;
 }) {
   return (
     <main>

@@ -47,5 +47,5 @@ export async function createSongAction(
     };
   }
 
-  redirect(`/songs/${String(data)}`);
+  redirect(`/songs/${String(data)}?welcome=1`);
 }

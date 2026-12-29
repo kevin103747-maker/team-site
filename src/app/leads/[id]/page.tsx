@@ -24,6 +24,7 @@ import {
   statusTone,
 } from "@/components/ui";
 import { setLeadClosedAction } from "./actions";
+import { NextStepNote } from "@/components/next-step-note";
 
 type LinkedSong = {
   id: string;
@@ -66,8 +67,15 @@ function SongLine({
   );
 }
 
-async function LeadContent({ params }: { params: Promise<{ id: string }> }) {
+async function LeadContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ welcome?: string }>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
   const leadId = Number(id);
   if (!Number.isInteger(leadId) || leadId < 1) notFound();
 
@@ -198,6 +206,24 @@ async function LeadContent({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-8">
+        {sp.welcome === "1" && lead.created_by === userId && (
+          <NextStepNote
+            title="리드를 등록했어요"
+            links={
+              state === "open"
+                ? [
+                    {
+                      href: `/songs/new?lead=${lead.id}`,
+                      label: "이 리드로 곡 만들기",
+                    },
+                  ]
+                : []
+            }
+          >
+            이제 팀 모두가 볼 수 있어요. 관심 있는 멤버가 [이 리드로 곡 만들기]를
+            눌러 곡을 열고, 다른 멤버들이 거기에 붙어요.
+          </NextStepNote>
+        )}
         <p className="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
           이 화면은 팀 밖으로 옮기지 마세요. 열람 기록이 남고, 화면에는 보는
           사람의 이름이 흐리게 표시됩니다.
@@ -441,8 +467,10 @@ async function LeadContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function LeadPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ welcome?: string }>;
 }) {
   return (
     <main>
@@ -454,7 +482,7 @@ export default function LeadPage({
           </div>
         }
       >
-        <LeadContent params={params} />
+        <LeadContent params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );

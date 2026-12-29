@@ -30,5 +30,5 @@ export async function createLeadAction(
     };
   }
 
-  redirect(`/leads/${String(data)}`);
+  redirect(`/leads/${String(data)}?welcome=1`);
 }
