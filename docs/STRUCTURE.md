@@ -99,7 +99,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 | `src/components/logout-button.tsx` | 로그아웃 |
 | `src/components/markdown.tsx` | 운영방침 마크다운 표시 |
 | `src/app/layout.tsx`, `globals.css` | 전체 레이아웃, 라이트·다크 색상 변수, 폰트, 공용 모양(`.surface` 카드, `.field` 입력란) |
-| `src/components/ui.tsx` | 공용 부품: 아이콘, 아바타, 상태 알약, 역할 표시, 섹션 제목, 주 버튼·보조 버튼 모양(`btnPrimary`, `btnSecondary`) |
+| `src/components/ui.tsx` | 공용 부품: 아이콘, 아바타, 상태 알약, 역할 표시, 섹션 제목, 버튼 모양(큰 것 `btnPrimary`·`btnSecondary`, 카드 안 작은 것 `btnPrimarySm`·`btnSecondarySm`), 주황 배지 두 종류(`PointBadge` 채움, `NewBadge` 윤곽선) |
 | `src/components/field-row.tsx` | 접힘 줄. 값이 있으면 줄 가운데에 요약을 보여 주고, 접혀 있어도 입력값은 전송됨 |
 | `src/lib/draft.ts`, `use-draft.ts`, `src/components/draft-banner.tsx` | 임시 저장 도우미, 훅, "쓰던 내용이 있어요" 배너 |
 | `src/components/next-step-note.tsx` | 등록 직후 "다음에 할 일" 안내 |
@@ -148,6 +148,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - 접힘 줄(`field-row.tsx`)은 `song-form`, `lead-form`, `sample-fields`, `pitch-form`이 함께 씁니다. 모양을 바꾸면 네 곳이 함께 달라집니다.
 - 삭제된 곡: 삭제 여부는 `songs_select` 읽기 규칙 한 곳에서 걸러서, 곡 표를 읽는 화면은 따로 고치지 않았습니다. 곡 표를 읽는 새 화면을 만들 때 어드민 도구가 필요하면 읽기 규칙을 우회하는 함수를 따로 만들어야 합니다. `lib/export.ts`의 곡 표는 `export_songs`를 씁니다. 월간 백업 대조 SQL의 `songs` 행 수에는 삭제된 곡도 포함되므로, 내보내기 파일의 곡 행 수와 같아야 합니다.
 - 이용 가이드 문구: `lib/guide-content.ts`는 화면의 탭·버튼 이름과 동작 규칙(필수 칸, 권한, 30일 알림 등)을 글로 옮긴 것입니다. 화면의 이름이나 규칙을 바꾸면 가이드 문구도 같이 고칩니다.
+- 버튼·배지 모양: 버튼은 `ui.tsx`의 것만 씁니다. 화면 파일에 버튼 클래스 문자열을 새로 적지 않습니다(UI-12A에서 복사본 4개를 없앴습니다). 주황 배지는 `PointBadge`(내가 할 일)와 `NewBadge`(새로 올라옴) 두 종류이고, 모양이나 문구를 바꾸려면 `ui.tsx` 한 곳만 고칩니다. 로그인 화면의 큰 버튼(`login-button.tsx`)은 화면에 하나뿐이라 따로 둡니다.
 
 ## 6. 큰 파일 (수정 시 주의)
 
@@ -205,6 +206,7 @@ grep -n "const STALE_DAYS" src/lib/dashboard-pitches.ts
 - [ ] 삭제된 곡에서 아직 막히지 않은 것: 참여 상태 변경(초대 수락·나가기)과 내 역할 수정. 막았을 때 비활성 멤버 처리 등 기존 흐름이 깨지는지 확인 필요
 - [ ] 삭제된 곡의 샘플·합의·피칭 기록을 참여자가 API로 직접 읽는 것은 가능함(화면에서는 곡 상세가 "찾을 수 없음"). 막으려면 읽기 규칙 3개를 고쳐야 하며 어드민 화면·내보내기 영향 확인 필요
 - [ ] 이용 가이드 문구를 실제 화면의 버튼·탭 이름과 한 번 대조하기 (가이드는 SQL·코드와 작업 기록을 바탕으로 썼고, 화면에서 직접 대조하지는 않음)
+- [x] UI-12A: 작은 글자 12px 이상, 글자색 두 단계, 주 버튼 복사본 통합, 주황 배지 두 종류, 어드민 멤버 화면 버튼 통일 (커밋 `16f15db`, `bec057e`, `5e5f1ba`)
 
 현재 연결된 DB: `0001`~`0014` 적용. 10번 점검 쿼리 9줄 모두 통과 (2026-12-29). `0014`는 자동 취소 시험으로도 확인했습니다.
 
