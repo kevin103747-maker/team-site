@@ -17,6 +17,8 @@ import {
   btnPrimary,
   btnSecondary,
   statusTone,
+  NewBadge,
+  PointBadge,
 } from "@/components/ui";
 
 const MAX_TODOS = 8;
@@ -307,9 +309,7 @@ async function HomeContent() {
                           {s.title}
                         </span>
                         {s.todoCount > 0 && (
-                          <span className="rounded-full bg-point px-2 py-0.5 text-xs font-semibold text-point-foreground">
-                            확인 {s.todoCount}
-                          </span>
+                          <PointBadge>확인 {s.todoCount}</PointBadge>
                         )}
                       </span>
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -366,11 +366,7 @@ async function HomeContent() {
                   <li key={l.id}>
                     <Link href={`/leads/${l.id}`} className={rowCls}>
                       <span className="flex min-w-0 flex-1 items-center gap-2">
-                        {l.isNew && (
-                          <span className="shrink-0 rounded-full bg-point px-2 py-0.5 text-xs font-bold text-point-foreground">
-                            NEW
-                          </span>
-                        )}
+                        {l.isNew && <NewBadge />}
                         <span className="truncate text-sm font-medium">
                           {l.title}
                         </span>
@@ -411,11 +407,7 @@ async function HomeContent() {
                           <span className="truncate text-sm font-medium">
                             {c.title}
                           </span>
-                          {c.isNew && (
-                            <span className="shrink-0 rounded-full bg-point px-2 py-0.5 text-xs font-bold text-point-foreground">
-                              신규
-                            </span>
-                          )}
+                          {c.isNew && <NewBadge />}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
                           {c.seeking.length > 0

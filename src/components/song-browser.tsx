@@ -10,6 +10,8 @@ import {
   btnPrimary,
   btnSecondary,
   statusTone,
+  NewBadge,
+  PointBadge,
 } from "@/components/ui";
 
 export type FilterOption = { id: number; label: string };
@@ -384,24 +386,8 @@ export function SongBrowser({
                     <span className="text-lg font-semibold leading-snug">
                       {s.title}
                     </span>
-                    {s.isNew && (
-                      <span
-                        className={
-                          pillCls + " bg-point font-bold text-point-foreground"
-                        }
-                      >
-                        신규
-                      </span>
-                    )}
-                    {s.mine === "invited" && (
-                      <span
-                        className={
-                          pillCls + " bg-point font-bold text-point-foreground"
-                        }
-                      >
-                        초대받음
-                      </span>
-                    )}
+                    {s.isNew && <NewBadge />}
+                    {s.mine === "invited" && <PointBadge>초대받음</PointBadge>}
                     {s.mine === "requested" && (
                       <span
                         className={pillCls + " bg-muted text-muted-foreground"}

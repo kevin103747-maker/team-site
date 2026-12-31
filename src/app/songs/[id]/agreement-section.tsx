@@ -7,7 +7,7 @@ import {
 } from "./agreement-actions";
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
 import { getInactiveIds } from "@/lib/inactive";
-import { Avatar, Icon, StatusPill } from "@/components/ui";
+import { Avatar, Icon, StatusPill, btnPrimarySm } from "@/components/ui";
 import { AgreementFields } from "@/components/agreement-fields";
 
 const categories: { value: string; label: string }[] = [
@@ -46,8 +46,6 @@ type Confirm = {
 
 type Member = { user_id: string; user_display_name: string };
 
-const primaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const inputCls =
   "w-full field px-3 py-2 text-sm";
 const chipCls =
@@ -316,7 +314,7 @@ export async function AgreementSection({
                   <InlineAction action={confirmAgreementAction}>
                     <input type="hidden" name="agreement" value={latest.id} />
                     <input type="hidden" name="song" value={songId} />
-                    <button type="submit" className={primaryBtn}>
+                    <button type="submit" className={btnPrimarySm}>
                       이 내용에 동의합니다
                     </button>
                   </InlineAction>
@@ -345,7 +343,7 @@ export async function AgreementSection({
                       이때의 참여자 명단이 새 버전에 저장됩니다.
                     </p>
                     <div>
-                      <button type="submit" className={primaryBtn}>
+                      <button type="submit" className={btnPrimarySm}>
                         새 버전으로 저장
                       </button>
                     </div>
@@ -412,7 +410,7 @@ export async function AgreementSection({
             <input type="hidden" name="song" value={songId} />
             <AgreementFields />
             <div>
-              <button type="submit" className={primaryBtn}>
+              <button type="submit" className={btnPrimarySm}>
                 기록 추가
               </button>
             </div>

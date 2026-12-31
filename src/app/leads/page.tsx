@@ -9,6 +9,7 @@ import {
   SectionHeading,
   StatusPill,
   btnPrimary,
+  NewBadge,
 } from "@/components/ui";
 
 type Row = {
@@ -48,11 +49,7 @@ function LeadRow({
         <Avatar name={lead.created_by_name} size={32} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {isNew && (
-              <span className="rounded-full bg-point px-2 py-0.5 text-xs font-semibold text-point-foreground">
-                NEW
-              </span>
-            )}
+            {isNew && <NewBadge />}
             <span className="truncate font-semibold">{lead.title}</span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">

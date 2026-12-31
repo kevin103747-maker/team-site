@@ -20,6 +20,8 @@ import {
   Icon,
   RoleMark,
   StatusPill,
+  PointBadge,
+  btnPrimarySm,
   btnSecondary,
   statusTone,
 } from "@/components/ui";
@@ -108,8 +110,6 @@ const h2Cls = "text-[15px] font-semibold";
 const chip =
   "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground";
 const pillCls = "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
-const primaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const subtleBtn =
   "rounded-xl border border-border px-3.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50";
 const selectCls =
@@ -277,7 +277,7 @@ async function SongContent({
             className={inputCls}
           />
           <div>
-            <button type="submit" className={primaryBtn}>
+            <button type="submit" className={btnPrimarySm}>
               참여 요청 보내기
             </button>
           </div>
@@ -296,7 +296,7 @@ async function SongContent({
           </p>
           <CheckGroup name="roles" options={allRoleOptions} />
           <div className="flex gap-2">
-            <button type="submit" name="accept" value="1" className={primaryBtn}>
+            <button type="submit" name="accept" value="1" className={btnPrimarySm}>
               참여 수락
             </button>
             <button type="submit" name="accept" value="0" className={subtleBtn}>
@@ -370,15 +370,7 @@ async function SongContent({
                       참여 중
                     </span>
                   ))}
-                {myRow?.status === "invited" && (
-                  <span
-                    className={
-                      pillCls + " bg-point font-bold text-point-foreground"
-                    }
-                  >
-                    초대받음
-                  </span>
-                )}
+                {myRow?.status === "invited" && <PointBadge>초대받음</PointBadge>}
                 {myRow?.status === "requested" && (
                   <span className={pillCls + " bg-muted text-muted-foreground"}>
                     요청 중
@@ -430,7 +422,7 @@ async function SongContent({
           {!myRow && (
             <div className="surface mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-sm">아직 이 곡에 참여하지 않았습니다.</p>
-              <Link href={tabHref("members")} className={primaryBtn}>
+              <Link href={tabHref("members")} className={btnPrimarySm}>
                 참여 요청하기
               </Link>
             </div>
@@ -438,7 +430,7 @@ async function SongContent({
           {myRow?.status === "invited" && (
             <div className="surface mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-sm">이 곡에 초대받았습니다.</p>
-              <Link href={tabHref("members")} className={primaryBtn}>
+              <Link href={tabHref("members")} className={btnPrimarySm}>
                 응답하러 가기
               </Link>
             </div>
@@ -466,9 +458,7 @@ async function SongContent({
                 >
                   {t.label}
                   {t.key === "members" && attention > 0 && (
-                    <span className="ml-1.5 rounded-full bg-point px-1.5 py-0.5 text-xs font-semibold text-point-foreground">
-                      {attention}
-                    </span>
+                    <PointBadge className="ml-1.5">{attention}</PointBadge>
                   )}
                 </Link>
               );
@@ -845,7 +835,7 @@ async function SongContent({
                                 type="submit"
                                 name="approve"
                                 value="1"
-                                className={primaryBtn}
+                                className={btnPrimarySm}
                               >
                                 승인
                               </button>
@@ -918,7 +908,7 @@ async function SongContent({
                         </option>
                       ))}
                     </select>
-                    <button type="submit" className={primaryBtn}>
+                    <button type="submit" className={btnPrimarySm}>
                       초대하기
                     </button>
                   </InlineAction>

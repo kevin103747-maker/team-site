@@ -7,7 +7,7 @@ import {
 } from "./sample-actions";
 import { HideButton, HiddenNotice, loadHidden } from "./hide-ui";
 import { getInactiveIds } from "@/lib/inactive";
-import { Icon, StatusPill } from "@/components/ui";
+import { Icon, StatusPill, btnPrimarySm } from "@/components/ui";
 import { SampleFields } from "@/components/sample-fields";
 
 type Option = {
@@ -48,8 +48,6 @@ type Confirm = {
   confirmed_at: string;
 };
 
-const primaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-point px-3.5 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
 const inputCls =
   "w-full field px-3 py-2 text-sm";
 const versionCls =
@@ -337,7 +335,7 @@ export async function SampleSection({
                   <InlineAction action={confirmSampleAction}>
                     <input type="hidden" name="sample" value={latest.id} />
                     <input type="hidden" name="song" value={songId} />
-                    <button type="submit" className={primaryBtn}>
+                    <button type="submit" className={btnPrimarySm}>
                       사실과 다르지 않음을 확인합니다
                     </button>
                   </InlineAction>
@@ -365,7 +363,7 @@ export async function SampleSection({
                       저장하면 새 버전이 추가되고, 확인은 0명부터 다시 받습니다.
                     </p>
                     <div>
-                      <button type="submit" className={primaryBtn}>
+                      <button type="submit" className={btnPrimarySm}>
                         새 버전으로 저장
                       </button>
                     </div>
@@ -426,7 +424,7 @@ export async function SampleSection({
             <input type="hidden" name="song" value={songId} />
             <SampleFields options={options} />
             <div>
-              <button type="submit" className={primaryBtn}>
+              <button type="submit" className={btnPrimarySm}>
                 기록 추가
               </button>
             </div>
