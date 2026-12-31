@@ -340,3 +340,7 @@ export function NewBadge() {
     </span>
   );
 }
+
+/* ───────── 카드 안 작은 보조 버튼 ───────── */
+export const btnSecondarySm =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl border border-foreground/25 px-3.5 py-1.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50";

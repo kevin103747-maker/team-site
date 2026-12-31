@@ -16,6 +16,8 @@ import {
   PermChip,
   SectionHeading,
   StatusPill,
+  btnPrimarySm,
+  btnSecondarySm,
 } from "@/components/ui";
 import {
   approveMemberAction,
@@ -32,11 +34,6 @@ type Member = {
   status: Status;
   created_at: string;
 };
-
-const smallPrimary =
-  "inline-flex items-center rounded-lg bg-point px-3 py-1.5 text-sm font-semibold text-point-foreground hover:opacity-90 disabled:opacity-50";
-const smallBtn =
-  "inline-flex items-center rounded-lg border border-foreground/25 px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50";
 
 const rank: Record<Role, number> = {
   owner: 3,
@@ -92,14 +89,14 @@ function MemberRow({
           <div className="flex flex-wrap items-start gap-2">
             <ActionForm action={approveMemberAction}>
               <input type="hidden" name="target" value={m.id} />
-              <button type="submit" className={smallPrimary}>
+              <button type="submit" className={btnPrimarySm}>
                 {m.status === "rejected" ? "다시 승인" : "승인"}
               </button>
             </ActionForm>
             {m.status === "active" && (
               <ActionForm action={rejectMemberAction}>
                 <input type="hidden" name="target" value={m.id} />
-                <button type="submit" className={smallBtn}>
+                <button type="submit" className={btnSecondarySm}>
                   거절
                 </button>
               </ActionForm>
@@ -129,7 +126,7 @@ function MemberRow({
                 <option value="member">멤버</option>
                 <option value="manager">관리자</option>
               </select>
-              <button type="submit" className={smallBtn}>
+              <button type="submit" className={btnSecondarySm}>
                 권한 변경
               </button>
             </ActionForm>
@@ -142,7 +139,7 @@ function MemberRow({
                   name="status"
                   value={m.status === "active" ? "inactive" : "active"}
                 />
-                <button type="submit" className={smallBtn}>
+                <button type="submit" className={btnSecondarySm}>
                   {m.status === "active" ? "비활성화" : "다시 활성화"}
                 </button>
               </ActionForm>
